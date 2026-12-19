@@ -1,0 +1,26 @@
+# One instance is the review profile. Two Availability Zones cannot keep a
+# quorum if either zone is lost. A later tag adds a third zone or a managed database.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: keycloak-db
+  namespace: identity
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  enableSuperuserAccess: false
+  storage:
+    size: 20Gi
+    storageClass: red-rover-gp3
+  bootstrap:
+    initdb:
+      database: keycloak
+      owner: keycloak
+      secret:
+        name: keycloak-db
+  affinity:
+    nodeSelector:
+      workload: app
+  postgresql:
+    parameters:
+      max_connections: "100"

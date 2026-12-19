@@ -1,0 +1,11 @@
+# serviceAccount name matches the Pod Identity role scoped to the subordinate CA.
+# The issuer ARN comes from the environment ConfigMap.
+serviceAccount:
+  create: true
+  name: aws-privateca-issuer
+nodeSelector:
+  workload: system
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi

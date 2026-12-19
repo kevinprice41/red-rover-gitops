@@ -1,0 +1,97 @@
+# The GitHub Actions release workflow fills version and records the arm64 image digests it mirrored.
+# The strings below name the upstream chart. They are not installable pins.
+apiVersion: source.red-rover.io/v1
+kind: ChartCatalog
+metadata:
+  name: red-rover-gitops
+spec:
+  kubernetes: pin-to-environment-eks-version
+  flux:
+    components:
+      - source-controller
+      - kustomize-controller
+      - helm-controller
+      - notification-controller
+    version: pin-at-release
+  charts:
+    aws-load-balancer-controller:
+      repository: https://aws.github.io/eks-charts
+      name: aws-load-balancer-controller
+      version: pin-at-release
+    external-dns:
+      repository: https://kubernetes-sigs.github.io/external-dns/
+      name: external-dns
+      version: pin-at-release
+    external-secrets:
+      repository: https://charts.external-secrets.io
+      name: external-secrets
+      version: pin-at-release
+    metrics-server:
+      repository: https://kubernetes-sigs.github.io/metrics-server/
+      name: metrics-server
+      version: pin-at-release
+    keda:
+      repository: https://kedacore.github.io/charts
+      name: keda
+      version: pin-at-release
+    velero:
+      repository: https://vmware-tanzu.github.io/helm-charts
+      name: velero
+      version: pin-at-release
+    node-exporter:
+      repository: https://prometheus-community.github.io/helm-charts
+      name: prometheus-node-exporter
+      version: pin-at-release
+    monitoring:
+      repository: https://prometheus-community.github.io/helm-charts
+      name: kube-prometheus-stack
+      version: pin-at-release
+    loki:
+      repository: https://grafana.github.io/helm-charts
+      name: loki
+      version: pin-at-release
+    tempo:
+      repository: https://grafana.github.io/helm-charts
+      name: tempo
+      version: pin-at-release
+    collector:
+      repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+      name: opentelemetry-collector
+      version: pin-at-release
+    nats:
+      repository: https://nats-io.github.io/k8s/helm/charts/
+      name: nats
+      version: pin-at-release
+    clickhouse-operator:
+      repository: https://altinity.github.io/clickhouse-operator
+      name: altinity-clickhouse-operator
+      version: pin-at-release
+    cloudnative-pg:
+      repository: https://cloudnative-pg.github.io/charts
+      name: cloudnative-pg
+      version: pin-at-release
+    keycloak:
+      repository: https://codecentric.github.io/helm-charts
+      name: keycloakx
+      version: pin-at-release
+    cert-manager:
+      repository: https://charts.jetstack.io
+      name: cert-manager
+      version: pin-at-release
+    aws-privateca-issuer:
+      repository: https://cert-manager.github.io/aws-privateca-issuer
+      name: aws-privateca-issuer
+      version: pin-at-release
+    litellm:
+      repository: https://github.com/BerriAI/litellm
+      name: deploy/charts/litellm-helm
+      version: pin-at-release
+  images:
+    clickhouse-export:
+      name: red-rover/clickhouse-export
+      contents: ClickHouse client plus the AWS CLI
+      version: pin-at-release
+    graph:
+      name: red-rover/graph
+      contents: Projector, semantic runtime, and semantic gateway. The process argument selects the role. Argument rebuild walks the document buckets while the projector Deployment is scaled to zero.
+      version: pin-at-release

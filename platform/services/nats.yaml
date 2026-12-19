@@ -1,0 +1,20 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nats
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: nats
+  targetNamespace: data
+  serviceAccountName: platform-helm
+  chart:
+    spec:
+      chart: ./charts/nats
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  driftDetection:
+    mode: enabled

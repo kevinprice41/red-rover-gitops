@@ -1,0 +1,8 @@
+loki:
+  storage:
+    bucketNames:
+      chunks: REPLACE_WITH_TELEMETRY_BUCKET
+      ruler: REPLACE_WITH_TELEMETRY_BUCKET
+      admin: REPLACE_WITH_TELEMETRY_BUCKET
+    s3:
+      region: us-east-1

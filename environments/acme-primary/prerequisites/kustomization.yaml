@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - storage-class.yaml
+  - network-policies.yaml
+  - clickhouse-export-config.yaml
+  - clickhouse-backup-config.yaml
+  - knowledge-storage-config.yaml
+  - harness-config.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: aws-load-balancer-controller-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/aws-load-balancer-controller.yaml
+  - name: external-dns-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/external-dns.yaml
+  - name: velero-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/velero.yaml
+  - name: monitoring-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/monitoring.yaml
+  - name: loki-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/loki.yaml
+  - name: tempo-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/tempo.yaml
+  - name: keycloak-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/keycloak.yaml
+  - name: litellm-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/litellm.yaml
+  - name: aws-privateca-issuer-values
+    namespace: flux-system
+    files:
+      - values.yaml=values/aws-privateca-issuer.yaml

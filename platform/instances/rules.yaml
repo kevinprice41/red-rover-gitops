@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform
+  namespace: observability
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: platform.offer
+      rules:
+        - alert: OfferLatencyHigh
+          expr: histogram_quantile(0.95, sum by (le, service_version) (rate(http_server_request_duration_seconds_bucket{service_name="storefront", http_route="/v1/offers"}[5m]))) > 0.3
+          for: 10m
+          labels:
+            severity: page
+          annotations:
+            summary: Offer read p95 is above 300ms
+        - alert: Watchdog
+          expr: vector(1)
+          labels:
+            severity: none
+          annotations:
+            summary: Watchdog is firing. A missing watchdog means Prometheus is silent.
+    - name: platform.knowledge
+      rules:
+        - alert: KnowledgeHydrationBound
+          expr: increase(knowledge_hydration_bound_total[15m]) > 0
+          for: 1m
+          labels:
+            severity: page
+          annotations:
+            summary: A knowledge recompute exceeded HYDRATION_MAX_TRIPLES and kept the previous derived set.

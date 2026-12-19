@@ -1,0 +1,124 @@
+# The GitHub Actions release workflow validates user and service keys against the vendored operator CRD.
+# The native Service used by Grafana and the collector is clickhouse-data.data.
+# Job clickhouse-migrate applies databases, tables, and these grants:
+#   grafana, exporter: SELECT on audit.* and telemetry.* only.
+#   audit_writer INSERT on audit.*. telemetry_writer INSERT on telemetry.*.
+#   product_writer is limited to database product.
+#   loom_writer: CREATE, INSERT, ALTER DELETE on loom and loom_telemetry only.
+#   knowledge_writer: CREATE, INSERT, ALTER DELETE on knowledge.
+#     SELECT on loom.* and audit.*.
+#   knowledge_reader: SELECT on loom.*, loom_telemetry.*, and knowledge.*.
+#     The readonly profile is set as well.
+#   agents_writer: CREATE, INSERT, ALTER DELETE on agents only.
+#   agents_reader: SELECT on agents.* only. The readonly profile is set as well.
+#   backup: BACKUP on *.* and DROP DATABASE on audit_restore.* only.
+#   schema_migrator: access management, used only by the migrate Job.
+# The server role can reach only the clickhouse/ prefix of the backup bucket,
+# and only through the s3_backup disk. Other users have no BACKUP grant, and
+# the s3() table function has no credentials.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: clickhouse
+  namespace: data
+---
+apiVersion: clickhouse.altinity.com/v1
+kind: ClickHouseInstallation
+metadata:
+  name: data
+  namespace: data
+spec:
+  configuration:
+    profiles:
+      readonly/readonly: "1"
+    users:
+      product_writer/k8s_secret_password: clickhouse-users/product_writer
+      product_writer/networks/ip: "0.0.0.0/0"
+      telemetry_writer/k8s_secret_password: clickhouse-users/telemetry_writer
+      telemetry_writer/networks/ip: "0.0.0.0/0"
+      audit_writer/k8s_secret_password: clickhouse-users/audit_writer
+      audit_writer/networks/ip: "0.0.0.0/0"
+      exporter/k8s_secret_password: clickhouse-users/exporter
+      exporter/profile: readonly
+      exporter/networks/ip: "0.0.0.0/0"
+      grafana/k8s_secret_password: clickhouse-users/grafana
+      grafana/profile: readonly
+      grafana/networks/ip: "0.0.0.0/0"
+      loom_writer/k8s_secret_password: clickhouse-users/loom_writer
+      loom_writer/networks/ip: "0.0.0.0/0"
+      knowledge_writer/k8s_secret_password: clickhouse-users/knowledge_writer
+      knowledge_writer/networks/ip: "0.0.0.0/0"
+      knowledge_reader/k8s_secret_password: clickhouse-users/knowledge_reader
+      knowledge_reader/profile: readonly
+      knowledge_reader/networks/ip: "0.0.0.0/0"
+      agents_writer/k8s_secret_password: clickhouse-users/agents_writer
+      agents_writer/networks/ip: "0.0.0.0/0"
+      agents_reader/k8s_secret_password: clickhouse-users/agents_reader
+      agents_reader/profile: readonly
+      agents_reader/networks/ip: "0.0.0.0/0"
+      backup/k8s_secret_password: clickhouse-users/backup
+      backup/networks/ip: "0.0.0.0/0"
+      schema_migrator/k8s_secret_password: clickhouse-users/schema_migrator
+      schema_migrator/access_management: "1"
+      schema_migrator/networks/ip: "0.0.0.0/0"
+    files:
+      config.d/backup_disk.xml: |
+        <clickhouse>
+          <storage_configuration>
+            <disks>
+              <s3_backup>
+                <type>s3</type>
+                <endpoint from_env="CLICKHOUSE_S3_BACKUP_ENDPOINT"/>
+                <use_environment_credentials>true</use_environment_credentials>
+                <metadata_path>/var/lib/clickhouse/disks/s3_backup/</metadata_path>
+              </s3_backup>
+            </disks>
+          </storage_configuration>
+          <backups>
+            <allowed_disk>s3_backup</allowed_disk>
+            <allowed_path>/</allowed_path>
+          </backups>
+        </clickhouse>
+    clusters:
+      - name: data
+        layout:
+          shardsCount: 1
+          replicasCount: 1
+  defaults:
+    templates:
+      dataVolumeClaimTemplate: data
+      podTemplate: pod
+  templates:
+    volumeClaimTemplates:
+      - name: data
+        spec:
+          storageClassName: red-rover-gp3
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 100Gi
+    podTemplates:
+      - name: pod
+        metadata:
+          labels:
+            red-rover.io/aws-api: s3
+            app.kubernetes.io/name: clickhouse
+          annotations:
+            backup.velero.io/backup-volumes-excludes: data
+        spec:
+          serviceAccountName: clickhouse
+          nodeSelector:
+            workload: app
+          containers:
+            - name: clickhouse
+              env:
+                - name: CLICKHOUSE_S3_BACKUP_ENDPOINT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: clickhouse-backup
+                      key: endpoint
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 2Gi

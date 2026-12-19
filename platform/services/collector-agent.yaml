@@ -1,0 +1,22 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: collector-agent
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: collector-agent
+  targetNamespace: observability-node
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: collector-gateway
+  chart:
+    spec:
+      chart: ./charts/collector-agent
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  driftDetection:
+    mode: enabled

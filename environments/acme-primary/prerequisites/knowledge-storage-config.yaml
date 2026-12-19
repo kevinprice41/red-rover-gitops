@@ -1,0 +1,17 @@
+# Bucket names follow the document-store install. When the environment still
+# uses one design-assets bucket, set both bucket fields to that name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: knowledge-storage
+  namespace: knowledge
+data:
+  clientId: acme
+  environmentId: acme-primary
+  foundationBucket: REPLACE_WITH_FOUNDATION_DOCS_BUCKET
+  productBucket: REPLACE_WITH_PRODUCT_DOCS_BUCKET
+  projectionsPrefix: documentation/projections/
+  queueUrl: https://sqs.us-east-1.amazonaws.com/REPLACE_ACCOUNT/red-rover-knowledge-acme-primary
+  clickhouseHost: clickhouse-data.data.svc.cluster.local
+  issuerUrl: https://auth.REPLACE_WITH_ENVIRONMENT_DOMAIN/realms/red-rover
+  embeddingModel: pin-at-release

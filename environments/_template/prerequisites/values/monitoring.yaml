@@ -1,0 +1,27 @@
+commonLabels:
+  red-rover.io/client: <client>
+  red-rover.io/environment: <environment>
+grafana:
+  image:
+    repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/red-rover/<client>/<environment>/platform/grafana
+    tag: pin-at-release
+  grafana.ini:
+    "auth.generic_oauth":
+      auth_url: https://auth.<environmentDomain>/realms/red-rover/protocol/openid-connect/auth
+      token_url: https://auth.<environmentDomain>/realms/red-rover/protocol/openid-connect/token
+      api_url: https://auth.<environmentDomain>/realms/red-rover/protocol/openid-connect/userinfo
+  ingress:
+    enabled: true
+    ingressClassName: alb-internal
+    path: /
+    pathType: Prefix
+    hosts:
+      - grafana.internal.<environmentDomain>
+    annotations:
+      alb.ingress.kubernetes.io/scheme: internal
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/group.name: red-rover-internal
+      alb.ingress.kubernetes.io/certificate-arn: REPLACE_WITH_GRAFANA_CERTIFICATE_ARN
+      alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+      alb.ingress.kubernetes.io/ssl-redirect: "443"

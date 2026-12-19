@@ -1,0 +1,21 @@
+# Bedrock gateway. Service account model-gateway matches the Pod Identity
+# association in namespace inference. Invoke the application inference profile
+# ARNs from the bedrock stack, and send that stack's guardrail ARN and
+# published version on every call.
+replicaCount: 1
+serviceAccount:
+  create: true
+  name: model-gateway
+nodeSelector:
+  workload: app
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+service:
+  type: ClusterIP
+  port: 4000
+# Model ids and the master key secret name come from the environment ConfigMap.
+# Prompts and bearer tokens are not logged.
+db:
+  deployStandalone: false

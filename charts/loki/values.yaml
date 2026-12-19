@@ -1,0 +1,68 @@
+# Grafana Loki, monolithic. Bucket and region come from the environment ConfigMap.
+deploymentMode: SingleBinary
+loki:
+  auth_enabled: false
+  commonConfig:
+    replication_factor: 1
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+  storage:
+    type: s3
+    bucketNames:
+      chunks: REPLACE_WITH_TELEMETRY_BUCKET
+      ruler: REPLACE_WITH_TELEMETRY_BUCKET
+      admin: REPLACE_WITH_TELEMETRY_BUCKET
+    s3:
+      region: us-east-1
+  limits_config:
+    retention_period: 744h
+    max_label_names_per_series: 15
+    reject_old_samples: true
+    reject_old_samples_max_age: 168h
+    allow_structured_metadata: true
+  compactor:
+    working_directory: /var/loki/compactor
+    compaction_interval: 10m
+    retention_enabled: true
+    delete_request_store: s3
+serviceAccount:
+  create: true
+  name: loki
+singleBinary:
+  replicas: 1
+  nodeSelector:
+    workload: app
+  persistence:
+    enabled: true
+    storageClass: red-rover-gp3
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+  podLabels:
+    red-rover.io/aws-api: s3
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+gateway:
+  enabled: true
+  replicas: 1
+  nodeSelector:
+    workload: app
+minio:
+  enabled: false

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clickhouse-export
+  namespace: data
+data:
+  environmentBucket: REPLACE_WITH_ENVIRONMENT_BUCKET

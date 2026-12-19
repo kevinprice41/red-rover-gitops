@@ -1,0 +1,30 @@
+name: platform-release
+
+# Release CI for a platform tag. The live job vendors charts, mirrors images
+# to the environment ECR, and records digests. This file records the contract.
+# Wire the vendor, render, scan, and mirror steps before the first production tag.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm the catalog exists
+        run: test -f versions.yaml
+      - name: Record the release contract
+        run: |
+          echo "1. Pin chart versions in versions.yaml for the environment Kubernetes version."
+          echo "2. Vendor each chart and its dependencies into charts/<name>/."
+          echo "3. Render with the environment values and record every image."
+          echo "4. Fail when an image has no linux/arm64 digest."
+          echo "5. Mirror images to the environment ECR platform repository."
+          echo "6. Generate the platform-helm ClusterRole from the rendered objects."
+          echo "7. Publish the immutable tag."

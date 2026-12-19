@@ -1,0 +1,175 @@
+# Reconcile waves for cluster acme-primary.
+# Platform waves prune: false. Removing a platform object is a reviewed
+# retirement. The products wave prunes so a product pull request can remove
+# a workload.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-prerequisites
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/prerequisites
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  prune: false
+  wait: true
+  timeout: 5m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: environment-prerequisites
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./environments/acme-primary/prerequisites
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: platform-prerequisites
+  prune: false
+  wait: true
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: services
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/services
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: environment-prerequisites
+  prune: false
+  wait: true
+  timeout: 30m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: environment-secrets
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./environments/acme-primary/secrets
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: services
+  prune: false
+  wait: true
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: instances
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/instances
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: services
+    - name: environment-secrets
+  prune: false
+  wait: true
+  timeout: 30m
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: keycloak-db
+      namespace: identity
+    - apiVersion: clickhouse.altinity.com/v1
+      kind: ClickHouseInstallation
+      name: data
+      namespace: data
+    - apiVersion: batch/v1
+      kind: Job
+      name: clickhouse-migrate
+      namespace: data
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: projector
+      namespace: knowledge
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: semantic-runtime
+      namespace: knowledge
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: semantic-gateway
+      namespace: knowledge
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: identity
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/identity
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: instances
+  prune: false
+  wait: true
+  timeout: 20m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: bedrock
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/bedrock
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: environment-secrets
+  prune: false
+  wait: true
+  timeout: 15m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: products
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./environments/acme-primary/products
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: identity
+    - name: services
+  prune: true
+  wait: true
+  timeout: 15m
+# When certificates.privateCa is true, add a Kustomization named private-ca
+# with path ./platform/private-ca, dependsOn environment-prerequisites.
+# This example record leaves privateCa false, so that wave is absent.

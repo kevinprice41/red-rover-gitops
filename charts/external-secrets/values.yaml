@@ -1,0 +1,13 @@
+# The controller uses the default AWS credential chain. Pod Identity supplies
+# the credentials. There is no IRSA role annotation.
+serviceAccount:
+  create: true
+  name: external-secrets
+nodeSelector:
+  workload: system
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+installCRDs: true
+replicaCount: 1

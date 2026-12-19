@@ -1,0 +1,61 @@
+# Promotion shape for one domain service. products/kustomization.yaml does not
+# list this file. GitHub Actions copies it to products/storefront/ and pins the
+# digest after the image lands in the environment app repository.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: storefront
+  namespace: apps
+  labels:
+    app.kubernetes.io/name: storefront
+    app.kubernetes.io/part-of: storefront
+    red-rover.io/client: acme
+    red-rover.io/environment: primary
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: storefront
+  namespace: apps
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: environment-secrets
+  target:
+    name: storefront
+  dataFrom:
+    - extract:
+        key: /red-rover/acme/primary/apps/storefront
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: storefront
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: storefront
+    app.kubernetes.io/part-of: storefront
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: storefront
+  targetNamespace: apps
+  serviceAccountName: platform-helm
+  chart:
+    spec:
+      chart: ./environments/acme-primary/products/storefront/chart
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  values:
+    image:
+      repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/red-rover/acme/primary/app
+      digest: sha256:replace-with-published-digest
+    serviceAccountName: storefront
+    existingSecret: storefront
+    otlpEndpoint: http://collector-gateway.observability.svc:4317
+    knowledgeGateway: http://semantic-gateway.knowledge.svc:8080
+  driftDetection:
+    mode: enabled

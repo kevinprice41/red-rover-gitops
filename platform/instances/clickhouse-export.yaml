@@ -1,0 +1,79 @@
+# Analyst Parquet. This job uploads with its own role to the environment bucket.
+# Database restore uses the native BACKUP in clickhouse-backup.yaml, not these files.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: clickhouse-export
+  namespace: data
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: clickhouse-export
+  namespace: data
+spec:
+  schedule: "30 6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            red-rover.io/aws-api: s3
+            app.kubernetes.io/name: clickhouse-export
+        spec:
+          serviceAccountName: clickhouse-export
+          restartPolicy: OnFailure
+          nodeSelector:
+            workload: app
+          containers:
+            - name: export
+              image: red-rover/clickhouse-export:pin-at-release
+              env:
+                - name: EXPORTER_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: clickhouse-users
+                      key: exporter
+                - name: ENVIRONMENT_BUCKET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: clickhouse-export
+                      key: environmentBucket
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  DAY=$(date -u -d yesterday +%F)
+                  export_one() {
+                    database="$1"
+                    table="$2"
+                    prefix="$3"
+                    clickhouse-client \
+                      --host clickhouse-data.data.svc.cluster.local \
+                      --user exporter \
+                      --password "$EXPORTER_PASSWORD" \
+                      --query "SELECT * FROM ${database}.${table} WHERE toDate(Timestamp) = toDate('${DAY}') FORMAT Parquet" \
+                      > "/tmp/${table}.parquet"
+                    aws s3 cp "/tmp/${table}.parquet" \
+                      "s3://${ENVIRONMENT_BUCKET}/${prefix}/day=${DAY}/${table}.parquet" \
+                      --only-show-errors
+                    rm -f "/tmp/${table}.parquet"
+                  }
+                  export_one audit otel_logs audit/parquet
+                  export_one telemetry otel_logs telemetry/parquet
+                  export_one telemetry otel_traces telemetry/parquet
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+              volumeMounts:
+                - name: scratch
+                  mountPath: /tmp
+          volumes:
+            - name: scratch
+              emptyDir:
+                sizeLimit: 2Gi

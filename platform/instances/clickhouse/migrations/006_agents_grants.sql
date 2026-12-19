@@ -1,0 +1,2 @@
+GRANT CREATE DATABASE, CREATE TABLE, INSERT, SELECT, ALTER DELETE ON agents.* TO agents_writer;
+GRANT SELECT ON agents.* TO agents_reader;

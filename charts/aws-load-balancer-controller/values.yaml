@@ -1,0 +1,19 @@
+# clusterName, region, and vpcId come from the environment ConfigMap.
+# The ServiceAccount name matches the Pod Identity association in eks-addons-aws.
+replicaCount: 2
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+nodeSelector:
+  workload: system
+defaultTargetType: ip
+enableShield: false
+enableWaf: true
+enableWafv2: true
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+ingressClassParams:
+  create: false
+createIngressClassResource: false

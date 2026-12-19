@@ -1,0 +1,51 @@
+# Not listed in products/kustomization.yaml. Companion objects for the
+# HelmRelease in storefront-release.yaml. The Deployment itself belongs to
+# the vendored product chart. GitHub Actions updates the digest on that
+# HelmRelease.
+apiVersion: v1
+kind: Service
+metadata:
+  name: storefront
+  namespace: apps
+  labels:
+    red-rover.io/component: domain
+    app.kubernetes.io/name: storefront
+spec:
+  selector:
+    app.kubernetes.io/name: storefront
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: storefront
+  namespace: apps
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: storefront
+  endpoints:
+    - port: http
+      path: /metrics
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: storefront-consumer
+  namespace: agents
+spec:
+  scaleTargetRef:
+    name: storefront-consumer
+  minReplicaCount: 0
+  maxReplicaCount: 5
+  triggers:
+    - type: nats-jetstream
+      metadata:
+        natsServerMonitoringEndpoint: nats.data.svc.cluster.local:8222
+        account: "$G"
+        stream: storefront
+        consumer: projection
+        lagThreshold: "10"
+        activationLagThreshold: "1"

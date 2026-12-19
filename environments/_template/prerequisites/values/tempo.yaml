@@ -1,0 +1,8 @@
+tempo:
+  storage:
+    trace:
+      backend: s3
+      s3:
+        bucket: REPLACE_WITH_TELEMETRY_BUCKET
+        endpoint: s3.us-east-1.amazonaws.com
+        region: us-east-1

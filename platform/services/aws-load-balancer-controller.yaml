@@ -1,0 +1,24 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: aws-load-balancer-controller
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: aws-load-balancer-controller
+  targetNamespace: kube-system
+  serviceAccountName: platform-helm
+  chart:
+    spec:
+      chart: ./charts/aws-load-balancer-controller
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  valuesFrom:
+    - kind: ConfigMap
+      name: aws-load-balancer-controller-values
+      valuesKey: values.yaml
+  driftDetection:
+    mode: enabled

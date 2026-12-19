@@ -1,0 +1,44 @@
+# codecentric keycloakx. TLS terminates on the public ALB. The environment overlay
+# sets KC_HOSTNAME, the Ingress host, and the certificate and WAF annotations.
+replicas: 1
+command:
+  - /opt/keycloak/bin/kc.sh
+  - start
+extraEnv: |
+  - name: KC_PROXY_HEADERS
+    value: xforwarded
+  - name: KC_HTTP_ENABLED
+    value: "true"
+  - name: KC_HOSTNAME_STRICT
+    value: "true"
+  - name: KC_HEALTH_ENABLED
+    value: "true"
+  - name: KEYCLOAK_ADMIN
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-admin
+        key: username
+  - name: KEYCLOAK_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-admin
+        key: password
+database:
+  vendor: postgres
+  existingSecret: keycloak-db
+  existingSecretKey: password
+  username: keycloak
+  database: keycloak
+  hostname: keycloak-db-rw.identity.svc.cluster.local
+  port: 5432
+serviceAccount:
+  create: true
+  name: keycloak
+nodeSelector:
+  workload: app
+resources:
+  requests:
+    cpu: 200m
+    memory: 1Gi
+ingress:
+  enabled: false

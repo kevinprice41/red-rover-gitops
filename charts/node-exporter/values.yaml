@@ -1,0 +1,12 @@
+# Host mounts are why this release lives in observability-node.
+tolerations:
+  - operator: Exists
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+prometheus:
+  monitor:
+    enabled: true
+    additionalLabels:
+      red-rover.io/metrics: "true"

@@ -1,0 +1,34 @@
+name: product-promotion
+
+# Product repositories call this shape. The live job builds linux/arm64,
+# pushes the digest to the environment app repository, and opens a pull
+# request under environments/<client>-<environment>/products/.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub Environment, for example acme-primary
+        required: true
+      service:
+        description: Product service name
+        required: true
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the promotion contract
+        run: |
+          echo "Environment: ${{ inputs.environment }}"
+          echo "Service: ${{ inputs.service }}"
+          echo "1. Test, build linux/arm64, scan, and push the digest."
+          echo "2. Vendor the product chart into environments/<id>/products/<service>/chart."
+          echo "3. Pin the HelmRelease digest. Do not write a Kubernetes Secret."
+          echo "4. Open a pull request. Flux applies the merge."

@@ -1,0 +1,35 @@
+# One JetStream node for the review profile. Products create streams.
+# A three-node cluster waits on a third Availability Zone.
+config:
+  cluster:
+    enabled: false
+  jetstream:
+    enabled: true
+    fileStore:
+      pvc:
+        size: 20Gi
+        storageClassName: red-rover-gp3
+  merge:
+    max_payload: 1048576
+    http_port: 8222
+statefulSet:
+  replicas: 1
+  merge:
+    spec:
+      template:
+        spec:
+          nodeSelector:
+            workload: app
+container:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+promExporter:
+  enabled: true
+  podMonitor:
+    enabled: true
+    merge:
+      metadata:
+        labels:
+          red-rover.io/metrics: "true"

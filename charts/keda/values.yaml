@@ -1,0 +1,16 @@
+# The JetStream scaler ships in this chart. ScaledObjects live with the product.
+nodeSelector:
+  workload: system
+operator:
+  replicaCount: 1
+metricsServer:
+  replicaCount: 1
+resources:
+  operator:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+  metricServer:
+    requests:
+      cpu: 25m
+      memory: 64Mi

@@ -1,0 +1,33 @@
+# Grafana Tempo single-binary. The bucket comes from the environment ConfigMap.
+# Applications export to the collector gateway, which is the only client of this receiver.
+fullnameOverride: tempo
+tempo:
+  retention: 168h
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+  storage:
+    trace:
+      backend: s3
+      s3:
+        bucket: REPLACE_WITH_TELEMETRY_BUCKET
+        endpoint: s3.us-east-1.amazonaws.com
+        region: us-east-1
+serviceAccount:
+  create: true
+  name: tempo
+replicas: 1
+nodeSelector:
+  workload: app
+podLabels:
+  red-rover.io/aws-api: s3
+persistence:
+  enabled: true
+  storageClassName: red-rover-gp3
+  size: 10Gi
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi

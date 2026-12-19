@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-offer-request
+  namespace: observability
+  labels:
+    red-rover.io/dashboard: "1"
+data:
+  offer-request.json: |
+    {
+      "title": "Offer request",
+      "uid": "offer-request",
+      "timezone": "utc",
+      "schemaVersion": 39,
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Offer API p95",
+          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0},
+          "targets": [
+            {
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "expr": "histogram_quantile(0.95, sum by (le, service_version) (rate(http_server_request_duration_seconds_bucket{service_name=\"storefront\", http_route=\"/v1/offers\"}[5m])))"
+            }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-audit
+  namespace: observability
+  labels:
+    red-rover.io/dashboard: "1"
+data:
+  audit.json: |
+    {
+      "title": "Authorization decisions",
+      "uid": "audit-decisions",
+      "timezone": "utc",
+      "schemaVersion": 39,
+      "panels": [
+        {
+          "type": "table",
+          "title": "Decisions today",
+          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0},
+          "targets": [
+            {
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse-audit"},
+              "query": "SELECT toStartOfHour(Timestamp) AS hour, attributes['red-rover.decision'] AS decision, count() AS decisions FROM otel_logs WHERE toDate(Timestamp) = today() GROUP BY hour, decision ORDER BY hour"
+            }
+          ]
+        }
+      ]
+    }

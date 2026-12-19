@@ -1,0 +1,9 @@
+replicas: 1
+nodeSelector:
+  workload: system
+args:
+  - --kubelet-preferred-address-types=InternalIP
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi

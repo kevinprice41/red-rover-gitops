@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - migrate.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: clickhouse-migrations
+    namespace: data
+    files:
+      - migrate.sh
+      - migrations/001_databases.sql
+      - migrations/002_loom.sql
+      - migrations/003_knowledge.sql
+      - migrations/004_grants.sql
+      - migrations/005_agents.sql
+      - migrations/006_agents_grants.sql

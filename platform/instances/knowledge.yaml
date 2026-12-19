@@ -1,0 +1,475 @@
+# Review profile. One replica of each process. The projector is the only writer
+# that moves current.json, so it stays at one replica. The runtime hydrates
+# from ClickHouse and clears its scratch directory after each job.
+# The gateway is the read path. None of these pods take a persistent volume.
+# All three processes run from the red-rover-graph image. The process argument
+# selects projector, runtime, or gateway.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: projector
+  namespace: knowledge
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: semantic-runtime
+  namespace: knowledge
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: semantic-gateway
+  namespace: knowledge
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: knowledge-runtime-observe
+  namespace: apps
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: knowledge-runtime-observe
+  namespace: apps
+subjects:
+  - kind: ServiceAccount
+    name: semantic-runtime
+    namespace: knowledge
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: knowledge-runtime-observe
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: projector
+  namespace: knowledge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: projector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: projector
+        app.kubernetes.io/part-of: knowledge
+        red-rover.io/aws-api: s3
+        red-rover.io/component: knowledge-projector
+    spec:
+      serviceAccountName: projector
+      automountServiceAccountToken: false
+      nodeSelector:
+        workload: app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: projector
+          image: red-rover/graph:pin-at-release
+          args: ["projector"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: STORE_BACKEND
+              value: clickhouse
+            - name: FOUNDATION_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: foundationBucket
+            - name: PRODUCT_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: productBucket
+            - name: PROJECTIONS_PREFIX
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: projectionsPrefix
+            - name: QUEUE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: queueUrl
+            - name: CLICKHOUSE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: clickhouseHost
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: issuerUrl
+            - name: EMBEDDING_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: embeddingModel
+            - name: ENVIRONMENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: environmentId
+            - name: CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: clientId
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: CLICKHOUSE_USER
+              value: loom_writer
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-users
+                  key: loom_writer
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: projector
+  namespace: knowledge
+spec:
+  selector:
+    app.kubernetes.io/name: projector
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: semantic-runtime
+  namespace: knowledge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: semantic-runtime
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: semantic-runtime
+        app.kubernetes.io/part-of: knowledge
+        red-rover.io/aws-api: s3
+        red-rover.io/component: knowledge-runtime
+    spec:
+      serviceAccountName: semantic-runtime
+      nodeSelector:
+        workload: app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: semantic-runtime
+          image: red-rover/graph:pin-at-release
+          args: ["runtime"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: STORE_BACKEND
+              value: clickhouse
+            - name: FOUNDATION_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: foundationBucket
+            - name: PRODUCT_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: productBucket
+            - name: PROJECTIONS_PREFIX
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: projectionsPrefix
+            - name: QUEUE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: queueUrl
+            - name: CLICKHOUSE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: clickhouseHost
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: issuerUrl
+            - name: EMBEDDING_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: embeddingModel
+            - name: ENVIRONMENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: environmentId
+            - name: CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: clientId
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: OBSERVE_CLUSTER
+              value: "true"
+            - name: SCRATCH_DIR
+              value: /var/lib/oxigraph
+            - name: CLICKHOUSE_USER
+              value: knowledge_writer
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-users
+                  key: knowledge_writer
+            - name: HYDRATION_MAX_TRIPLES
+              value: "200000"
+            - name: RECONCILE_INTERVAL
+              value: 1m
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: scratch
+              mountPath: /var/lib/oxigraph
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: scratch
+          emptyDir:
+            sizeLimit: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: semantic-runtime
+  namespace: knowledge
+spec:
+  selector:
+    app.kubernetes.io/name: semantic-runtime
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: semantic-gateway
+  namespace: knowledge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: semantic-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: semantic-gateway
+        app.kubernetes.io/part-of: knowledge
+        red-rover.io/aws-api: s3
+        red-rover.io/component: knowledge-gateway
+    spec:
+      serviceAccountName: semantic-gateway
+      automountServiceAccountToken: false
+      nodeSelector:
+        workload: app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: semantic-gateway
+          image: red-rover/graph:pin-at-release
+          args: ["gateway"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: STORE_BACKEND
+              value: clickhouse
+            - name: FOUNDATION_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: foundationBucket
+            - name: PRODUCT_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: productBucket
+            - name: PROJECTIONS_PREFIX
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: projectionsPrefix
+            - name: QUEUE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: queueUrl
+            - name: CLICKHOUSE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: clickhouseHost
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: issuerUrl
+            - name: EMBEDDING_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: embeddingModel
+            - name: ENVIRONMENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: environmentId
+            - name: CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: clientId
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: CLICKHOUSE_USER
+              value: knowledge_reader
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-users
+                  key: knowledge_reader
+            - name: RUNTIME_URL
+              value: http://semantic-runtime.knowledge.svc:8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: semantic-gateway
+  namespace: knowledge
+spec:
+  selector:
+    app.kubernetes.io/name: semantic-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: knowledge
+  namespace: knowledge
+  labels:
+    red-rover.io/metrics: "true"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: knowledge
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics

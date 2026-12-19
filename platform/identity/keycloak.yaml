@@ -1,0 +1,24 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: keycloak
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 15m
+  releaseName: keycloak
+  targetNamespace: identity
+  serviceAccountName: platform-helm
+  chart:
+    spec:
+      chart: ./charts/keycloak
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  valuesFrom:
+    - kind: ConfigMap
+      name: keycloak-values
+      valuesKey: values.yaml
+  driftDetection:
+    mode: enabled

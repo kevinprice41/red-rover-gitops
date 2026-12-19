@@ -1,0 +1,14 @@
+# One read-only source for this cluster. The deploy key lives in
+# flux-system Secret gitops-git-read, seeded from Secrets Manager.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: gitops
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: ssh://git@github.com/kevinprice41/red-rover-gitops.git
+  ref:
+    branch: main
+  secretRef:
+    name: gitops-git-read

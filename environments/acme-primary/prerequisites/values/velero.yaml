@@ -1,0 +1,14 @@
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: REPLACE_WITH_BACKUP_BUCKET
+      default: true
+      config:
+        region: us-east-1
+        prefix: velero
+  volumeSnapshotLocation:
+    - name: default
+      provider: aws
+      config:
+        region: us-east-1

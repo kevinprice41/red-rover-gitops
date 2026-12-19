@@ -1,0 +1,16 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: red-rover-gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+parameters:
+  type: gp3
+  encrypted: "true"
+  kmsKeyId: REPLACE_WITH_EKS_STORAGE_KEY_ARN
+  # AWS Backup selects these volumes. The tag is the platform recovery contract.
+  tagSpecification_1: "red-rover:backup=daily"

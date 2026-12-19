@@ -1,0 +1,39 @@
+# Helm replaces extraEnv as a whole. Keep the proxy, health, and secret entries.
+extraEnv: |
+  - name: KC_PROXY_HEADERS
+    value: xforwarded
+  - name: KC_HTTP_ENABLED
+    value: "true"
+  - name: KC_HOSTNAME_STRICT
+    value: "true"
+  - name: KC_HEALTH_ENABLED
+    value: "true"
+  - name: KC_HOSTNAME
+    value: auth.<environmentDomain>
+  - name: KEYCLOAK_ADMIN
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-admin
+        key: username
+  - name: KEYCLOAK_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-admin
+        key: password
+ingress:
+  enabled: true
+  ingressClassName: alb
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: red-rover-public
+    alb.ingress.kubernetes.io/certificate-arn: REPLACE_WITH_AUTH_CERTIFICATE_ARN
+    alb.ingress.kubernetes.io/wafv2-acl-arn: REPLACE_WITH_WEB_ACL_ARN
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+  rules:
+    - host: auth.<environmentDomain>
+      paths:
+        - path: /
+          pathType: Prefix

@@ -1,0 +1,31 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 20m
+  # Secrets for Grafana and Alertmanager are created by the environment-secrets
+  # wave, which cannot start until this wave is Ready. Skip workload wait so
+  # that wave can proceed. Pods start once the secrets exist.
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
+  releaseName: monitoring
+  targetNamespace: observability
+  serviceAccountName: platform-helm
+  chart:
+    spec:
+      chart: ./charts/monitoring
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  valuesFrom:
+    - kind: ConfigMap
+      name: monitoring-values
+      valuesKey: values.yaml
+  driftDetection:
+    mode: enabled

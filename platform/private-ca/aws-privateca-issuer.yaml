@@ -1,0 +1,26 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: aws-privateca-issuer
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: aws-privateca-issuer
+  targetNamespace: cert-manager
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: cert-manager
+  chart:
+    spec:
+      chart: ./charts/aws-privateca-issuer
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  valuesFrom:
+    - kind: ConfigMap
+      name: aws-privateca-issuer-values
+      valuesKey: values.yaml
+  driftDetection:
+    mode: enabled

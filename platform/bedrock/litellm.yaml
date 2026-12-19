@@ -1,0 +1,24 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: litellm
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: litellm
+  targetNamespace: inference
+  serviceAccountName: platform-helm
+  chart:
+    spec:
+      chart: ./charts/litellm
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  valuesFrom:
+    - kind: ConfigMap
+      name: litellm-values
+      valuesKey: values.yaml
+  driftDetection:
+    mode: enabled

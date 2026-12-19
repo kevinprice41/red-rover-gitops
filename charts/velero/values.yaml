@@ -1,0 +1,55 @@
+# Bucket name comes from the environment ConfigMap. The ServiceAccount name matches
+# the existing Velero Pod Identity association.
+serviceAccount:
+  server:
+    create: true
+    name: velero
+snapshotsEnabled: true
+deployNodeAgent: true
+nodeAgent:
+  tolerations:
+    - operator: Exists
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: REPLACE_WITH_BACKUP_BUCKET
+      default: true
+      config:
+        region: us-east-1
+        prefix: velero
+  volumeSnapshotLocation:
+    - name: default
+      provider: aws
+      config:
+        region: us-east-1
+schedules:
+  cluster-metadata:
+    disabled: false
+    schedule: "0 7 * * *"
+    template:
+      ttl: 720h
+      includedNamespaces:
+        - apps
+        - data
+        - identity
+        - agents
+        - inference
+        - observability
+        - knowledge
+      snapshotVolumes: true
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+nodeSelector:
+  workload: system
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:pin-at-release
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+kubectl:
+  nodeSelector:
+    workload: system

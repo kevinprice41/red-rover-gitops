@@ -1,0 +1,5 @@
+# Platform paths stay with the platform owners.
+* @kevinprice41
+
+# Product promotions are reviewed by the product owners for that environment.
+/environments/acme-primary/products/ @kevinprice41

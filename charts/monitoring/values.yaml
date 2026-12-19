@@ -1,0 +1,155 @@
+# kube-prometheus-stack. One Grafana. Node-exporter is a separate release
+# so this namespace can stay on baseline pod security.
+fullnameOverride: monitoring
+nodeExporter:
+  enabled: false
+defaultRules:
+  create: true
+prometheus:
+  prometheusSpec:
+    replicas: 1
+    retention: 15d
+    retentionSize: 45GB
+    enableFeatures:
+      - exemplar-storage
+    serviceMonitorNamespaceSelector:
+      matchLabels:
+        red-rover.io/metrics: "true"
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorNamespaceSelector:
+      matchLabels:
+        red-rover.io/metrics: "true"
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    ruleNamespaceSelector: {}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: red-rover-gp3
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 50Gi
+    nodeSelector:
+      workload: app
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      fsGroup: 2000
+alertmanager:
+  alertmanagerSpec:
+    replicas: 1
+    configSecret: alertmanager-config
+    nodeSelector:
+      workload: app
+grafana:
+  enabled: true
+  replicas: 1
+  admin:
+    existingSecret: grafana-admin
+    userKey: username
+    passwordKey: password
+  persistence:
+    enabled: true
+    storageClassName: red-rover-gp3
+    size: 2Gi
+  nodeSelector:
+    workload: app
+  # The mirrored image already contains grafana-clickhouse-datasource.
+  # The pod has no route to grafana.com.
+  plugins: []
+  deploymentStrategy:
+    type: Recreate
+  envValueFrom:
+    CLICKHOUSE_GRAFANA_PASSWORD:
+      secretKeyRef:
+        name: clickhouse-users
+        key: grafana
+  extraSecretMounts:
+    - name: auth-generic-oauth
+      secretName: grafana-oauth
+      defaultMode: 0440
+      mountPath: /etc/secrets/auth_generic_oauth
+      readOnly: true
+  sidecar:
+    dashboards:
+      enabled: true
+      label: red-rover.io/dashboard
+      searchNamespace: observability
+    datasources:
+      enabled: true
+      label: red-rover.io/datasource
+      searchNamespace: observability
+  grafana.ini:
+    "auth.anonymous":
+      enabled: false
+    "auth.generic_oauth":
+      enabled: true
+      name: Keycloak
+      allow_sign_up: true
+      scopes: openid email profile groups
+      client_id: grafana
+      client_secret: $__file{/etc/secrets/auth_generic_oauth/client_secret}
+      role_attribute_path: contains(groups[*], 'grafana-admins') && 'Admin' || contains(groups[*], 'grafana-editors') && 'Editor' || 'Viewer'
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki-gateway.observability.svc.cluster.local
+      editable: false
+      jsonData:
+        derivedFields:
+          - name: TraceID
+            matcherRegex: '"trace_id":"(\w+)"'
+            url: "$${__value.raw}"
+            datasourceUid: tempo
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.observability.svc.cluster.local:3200
+      editable: false
+      jsonData:
+        tracesToLogsV2:
+          datasourceUid: loki
+        lokiSearch:
+          datasourceUid: loki
+        tracesToMetrics:
+          datasourceUid: prometheus
+    - name: ClickHouse
+      uid: clickhouse
+      type: grafana-clickhouse-datasource
+      access: proxy
+      editable: false
+      jsonData:
+        host: clickhouse-data.data.svc.cluster.local
+        port: 9000
+        protocol: native
+        username: grafana
+        defaultDatabase: telemetry
+      secureJsonData:
+        password: $__env{CLICKHOUSE_GRAFANA_PASSWORD}
+    - name: ClickHouse audit
+      uid: clickhouse-audit
+      type: grafana-clickhouse-datasource
+      access: proxy
+      editable: false
+      jsonData:
+        host: clickhouse-data.data.svc.cluster.local
+        port: 9000
+        protocol: native
+        username: grafana
+        defaultDatabase: audit
+      secureJsonData:
+        password: $__env{CLICKHOUSE_GRAFANA_PASSWORD}
+  ingress:
+    enabled: false
+kube-state-metrics:
+  nodeSelector:
+    workload: system

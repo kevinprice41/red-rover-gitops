@@ -1,0 +1,49 @@
+# Applied after External Secrets is Ready. The token is not stored in Git.
+# The first sync does not include this file. Promotion adds it once the
+# github-status-token secret exists.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: github-status-token
+  namespace: flux-system
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: environment-secrets
+  target:
+    name: github-status-token
+  data:
+    - secretKey: token
+      remoteRef:
+        key: /red-rover/acme/primary/gitops/github-status-token
+        property: token
+---
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Provider
+metadata:
+  name: github-status
+  namespace: flux-system
+spec:
+  type: github
+  address: https://github.com/kevinprice41/red-rover-gitops
+  secretRef:
+    name: github-status-token
+---
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: promotion-status
+  namespace: flux-system
+spec:
+  providerRef:
+    name: github-status
+  eventSeverity: info
+  eventSources:
+    - kind: Kustomization
+      name: products
+    - kind: HelmRelease
+      name: "*"
+  exclusionList:
+    - ".*upgrade.*has.*started"
+    - ".*is.*not.*ready"

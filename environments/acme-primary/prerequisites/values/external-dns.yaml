@@ -1,0 +1,7 @@
+txtOwnerId: red-rover-acme-primary
+domainFilters:
+  - primary.acme.platform.example
+  - internal.primary.acme.platform.example
+zoneIdFilters:
+  - REPLACE_WITH_PUBLIC_ZONE_ID
+  - REPLACE_WITH_PRIVATE_ZONE_ID

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clickhouse-backup
+  namespace: data
+data:
+  # Path-style regional endpoint. The S3 gateway routes this hostname.
+  # The prefix is clickhouse/, beside Velero's velero/ prefix in the same bucket.
+  endpoint: https://s3.us-east-1.amazonaws.com/REPLACE_WITH_BACKUP_BUCKET/clickhouse/

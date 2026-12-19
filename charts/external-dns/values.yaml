@@ -1,0 +1,16 @@
+# Zone filters and the txt owner id come from the environment ConfigMap.
+# upsert-only leaves a record in place when an Ingress is removed.
+provider: aws
+policy: upsert-only
+registry: txt
+sources:
+  - ingress
+serviceAccount:
+  create: true
+  name: external-dns
+nodeSelector:
+  workload: system
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi

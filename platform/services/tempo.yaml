@@ -1,0 +1,24 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tempo
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 15m
+  releaseName: tempo
+  targetNamespace: observability
+  serviceAccountName: platform-helm
+  chart:
+    spec:
+      chart: ./charts/tempo
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: gitops
+  valuesFrom:
+    - kind: ConfigMap
+      name: tempo-values
+      valuesKey: values.yaml
+  driftDetection:
+    mode: enabled

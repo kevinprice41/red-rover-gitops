@@ -1,0 +1,15 @@
+crds:
+  enabled: true
+replicaCount: 1
+nodeSelector:
+  workload: system
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+webhook:
+  replicaCount: 1
+cainjector:
+  replicaCount: 1
+# In-cluster OTLP stays plaintext until this wave is on and the collector
+# receiver is switched to a certificate from the subordinate CA.

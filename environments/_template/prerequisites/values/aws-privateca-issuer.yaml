@@ -1,0 +1,7 @@
+# Used only when the private-ca wave is added to flux-system/sync.yaml.
+serviceAccount:
+  create: true
+  name: aws-privateca-issuer
+issuer:
+  region: us-east-1
+  arn: REPLACE_WITH_SUBORDINATE_CA_ARN

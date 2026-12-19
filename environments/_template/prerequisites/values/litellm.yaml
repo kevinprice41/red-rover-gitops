@@ -1,0 +1,8 @@
+masterkeySecretName: litellm
+masterkeySecretKey: master-key
+proxy_config:
+  model_list:
+    - model_name: anthropic.claude-3-5-sonnet
+      litellm_params:
+        model: bedrock/anthropic.claude-3-5-sonnet-20241022-v2:0
+        aws_region_name: us-east-1
