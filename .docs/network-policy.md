@@ -40,6 +40,6 @@ flowchart TB
 | Egress | Allow DNS, Pod Identity link-local `169.254.170.23/32`, and TCP 443 to the VPC CIDR for interface endpoints. |
 | S3 | Pods labeled `red-rover.io/aws-api: s3` may egress 443 to `0.0.0.0/0`. The route table has no NAT. Loki and Tempo use it for the telemetry bucket. Velero and the ClickHouse server use it for the backup bucket. The export job uses it for the environment bucket. The projector, the runtime, and the gateway use it for the document buckets. |
 | Knowledge | The gateway accepts `apps` and `agents` on 8080. The runtime accepts the gateway on 8080. All three accept scrapes from `observability`. They call ClickHouse on 8123 and 9000. The gateway calls Keycloak on 8080. The runtime calls the API server on 443 inside the VPC. |
-| Harness | The control plane accepts `apps` on 8080. Session, registry, orchestrator, and worker accept peers in `agents`. All five accept scrapes from `observability`. Session and registry call ClickHouse on 8123 and 9000. |
+| Harness | The control plane accepts `apps` on 8080. Session, registry, orchestrator, worker, and eval accept peers in `agents`. All six accept scrapes from `observability`. Session, registry, and eval call ClickHouse on 8123 and 9000. |
 
 The VPC CIDR in the example is a stand-in. Promote the policy with the public-edge and workload subnet CIDRs from the network stack.

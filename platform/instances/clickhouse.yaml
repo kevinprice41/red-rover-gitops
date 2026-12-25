@@ -2,7 +2,7 @@
 # The native Service used by Grafana and the collector is clickhouse-data.data.
 # Job clickhouse-migrate applies databases, tables, and these grants:
 #   grafana, exporter: SELECT on audit.* and telemetry.* only.
-#   audit_writer INSERT on audit.*. telemetry_writer INSERT on telemetry.*.
+#   audit_writer INSERT and SELECT on audit.*. telemetry_writer INSERT and SELECT on telemetry.*.
 #   product_writer is limited to database product.
 #   loom_writer: CREATE, INSERT, ALTER DELETE on loom and loom_telemetry only.
 #   knowledge_writer: CREATE, INSERT, ALTER DELETE on knowledge.
@@ -11,6 +11,8 @@
 #     The readonly profile is set as well.
 #   agents_writer: CREATE, INSERT, ALTER DELETE on agents only.
 #   agents_reader: SELECT on agents.* only. The readonly profile is set as well.
+#   evals_writer: CREATE, INSERT, ALTER DELETE on evals only.
+#   evals_reader: SELECT on evals.* only. The readonly profile is set as well.
 #   backup: BACKUP on *.* and DROP DATABASE on audit_restore.* only.
 #   schema_migrator: access management, used only by the migrate Job.
 # The server role can reach only the clickhouse/ prefix of the backup bucket,
@@ -56,6 +58,11 @@ spec:
       agents_reader/k8s_secret_password: clickhouse-users/agents_reader
       agents_reader/profile: readonly
       agents_reader/networks/ip: "0.0.0.0/0"
+      evals_writer/k8s_secret_password: clickhouse-users/evals_writer
+      evals_writer/networks/ip: "0.0.0.0/0"
+      evals_reader/k8s_secret_password: clickhouse-users/evals_reader
+      evals_reader/profile: readonly
+      evals_reader/networks/ip: "0.0.0.0/0"
       backup/k8s_secret_password: clickhouse-users/backup
       backup/networks/ip: "0.0.0.0/0"
       schema_migrator/k8s_secret_password: clickhouse-users/schema_migrator

@@ -16,7 +16,7 @@ Confirm a metric, a log, a trace, and a ClickHouse row are queryable on the clus
 6. Open a pull request. Product owners review `products/`.
 7. After merge, wait for the `products` wave. Flux status returns to the promotion check.
 
-The example shape is `environments/acme-primary/products/examples/`. That example is not applied until it is copied to `products/storefront/` and listed in the kustomization.
+The example shape is `environments/acme-primary/products/examples/`. That example is not applied until it is copied to `products/{productId}/` and listed in the kustomization.
 
 ## A service that calls AWS
 

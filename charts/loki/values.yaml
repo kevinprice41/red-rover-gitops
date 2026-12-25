@@ -1,5 +1,5 @@
 # Grafana Loki, monolithic. Bucket and region come from the environment ConfigMap.
-deploymentMode: SingleBinary
+deploymentMode: Monolithic
 loki:
   auth_enabled: false
   commonConfig:
@@ -64,5 +64,3 @@ gateway:
   replicas: 1
   nodeSelector:
     workload: app
-minio:
-  enabled: false

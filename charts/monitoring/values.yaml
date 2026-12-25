@@ -5,6 +5,9 @@ nodeExporter:
   enabled: false
 defaultRules:
   create: true
+prometheusOperator:
+  kubeletEndpointsEnabled: false
+  kubeletEndpointSliceEnabled: true
 prometheus:
   prometheusSpec:
     replicas: 1
@@ -12,6 +15,10 @@ prometheus:
     retentionSize: 45GB
     enableFeatures:
       - exemplar-storage
+    enableRemoteWriteReceiver: true
+    serviceDiscoveryRole: EndpointSlice
+    tsdb:
+      outOfOrderTimeWindow: 5m
     serviceMonitorNamespaceSelector:
       matchLabels:
         red-rover.io/metrics: "true"
@@ -88,6 +95,9 @@ grafana:
   grafana.ini:
     "auth.anonymous":
       enabled: false
+    security:
+      x_xss_protection: false
+      content_security_policy: true
     "auth.generic_oauth":
       enabled: true
       name: Keycloak

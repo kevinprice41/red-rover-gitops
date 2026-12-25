@@ -36,8 +36,9 @@ One installation in namespace `data`, run by the Altinity operator: one shard, o
 | `loom_telemetry` | Projector operational telemetry | `loom_writer` | `knowledge_reader` |
 | `knowledge` | Observations, SHACL reports, inferred triples, findings | `knowledge_writer` | `knowledge_reader` |
 | `agents` | Sessions, runs, plans, checkpoints, session facts, registry metadata | `agents_writer` | `agents_reader` |
+| `evals` | Evaluation definitions, executions, case scores, pin sets | `evals_writer` | `evals_reader` |
 
-`grafana` and the export user `exporter` use the readonly profile and have no grant on `product`, `loom`, `loom_telemetry`, or `knowledge`. `knowledge_writer` can select from `loom` and `audit` and cannot write them. User `backup` is the only principal that can run `BACKUP` or `RESTORE`. User `schema_migrator` has access management and is used only by Job `clickhouse-migrate`. Passwords, including the `backup` key, the three knowledge keys, and `schema_migrator`, are on the Secrets Manager secret `/red-rover/<clientId>/<environmentId>/data/clickhouse-users`.
+`grafana` and the export user `exporter` use the readonly profile and have no grant on `product`, `loom`, `loom_telemetry`, or `knowledge`. `knowledge_writer` can select from `loom` and `audit` and cannot write them. User `backup` is the only principal that can run `BACKUP` or `RESTORE`. User `schema_migrator` has access management and is used only by Job `clickhouse-migrate`. Passwords, including the `backup` key, the three knowledge keys, `evals_writer`, `evals_reader`, and `schema_migrator`, are on the Secrets Manager secret `/red-rover/<clientId>/<environmentId>/data/clickhouse-users`.
 
 Passwords come from ExternalSecret `clickhouse-users`. They are not in the ClickHouseInstallation. The same secret is materialized into `data`, `observability`, `knowledge`, and `agents`.
 

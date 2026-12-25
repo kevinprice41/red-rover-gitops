@@ -42,6 +42,7 @@ Application records    ClickHouse on a volume, then Parquet on the environment b
 | Product projections | ClickHouse database `product` | Environment bucket `product/parquet/`, written by the projection worker | The product's retention class |
 | Knowledge graph | ClickHouse databases `loom`, `loom_telemetry`, and `knowledge` | Document buckets under `documentation/`. The projection cache is `documentation/projections/`. Bytes stay in the buckets; `loom` stores the projection | Asserted rows follow the hub generation retention. Observations expire at 90 days. Derived rows for a dropped generation are dropped with it |
 | Agent harness | ClickHouse database `agents` | Environment bucket prefix `agents/` for registry documents and large session artifacts | Session rows expire at 90 days. Registry rows follow publication |
+| Evaluations | ClickHouse database `evals` | Environment bucket prefix `agents/eval/` for definitions, fixtures, and large artifacts | Executions expire at 365 days. Definitions follow publication |
 
 Ninety days matches the Resolver query-log window in the account baseline. The environment bucket is already versioned, SSE-KMS, blocked from public access, covered by object-level CloudTrail, and tagged `red-rover:backup=daily` (35-day AWS Backup). Parquet written there inherits that. The export job does not delete objects. AWS Backup remains the 35-day restore copy. The prefix lifecycle is the longer retention, and it is set on the bucket rather than in the chart.
 

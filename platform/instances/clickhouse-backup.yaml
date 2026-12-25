@@ -39,7 +39,7 @@ spec:
                     --host clickhouse-data.data.svc.cluster.local \
                     --user backup \
                     --password "$BACKUP_PASSWORD" \
-                    --query "SELECT name FROM system.databases WHERE name IN ('audit','telemetry','product','loom','loom_telemetry','knowledge','agents') ORDER BY name FORMAT TSV")
+                    --query "SELECT name FROM system.databases WHERE name IN ('audit','telemetry','product','loom','loom_telemetry','knowledge','agents','evals') ORDER BY name FORMAT TSV")
                   if [ -z "$DATABASES" ]; then
                     echo "no user databases yet"
                     exit 0

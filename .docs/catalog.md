@@ -16,8 +16,8 @@ Node placement uses labels that already exist on the managed node groups: `workl
 | `velero` | velero | `velero` | system, node agent on all nodes | Existing role on `velero` |
 | `node-exporter` | prometheus-node-exporter | `observability-node` | all nodes | None |
 | `monitoring` | kube-prometheus-stack | `observability` | app | None |
-| `loki` | grafana `loki` | `observability` | app | New. Telemetry bucket prefix `loki/` |
-| `tempo` | grafana `tempo` | `observability` | app | New. Telemetry bucket prefix `tempo/` |
+| `loki` | grafana-community `loki` | `observability` | app | New. Telemetry bucket prefix `loki/` |
+| `tempo` | grafana-community `tempo` | `observability` | app | New. Telemetry bucket prefix `tempo/` |
 | `collector-gateway` | opentelemetry-collector | `observability` | system | None. Writes to Loki, Tempo, and ClickHouse over the cluster network |
 | `collector-agent` | opentelemetry-collector | `observability-node` | all nodes | None |
 | `nats` | nats | `data` | app | None |
@@ -32,12 +32,12 @@ Instance manifests, applied after the operators are Ready:
 
 | Manifest | Namespace | Creates |
 | --- | --- | --- |
-| `clickhouse.yaml` | `data` | One shard, one replica. Users `product_writer`, `telemetry_writer`, `audit_writer`, `exporter`, `grafana`, `loom_writer`, `knowledge_writer`, `knowledge_reader`, `agents_writer`, `agents_reader`, `schema_migrator` |
+| `clickhouse.yaml` | `data` | One shard, one replica. Users `product_writer`, `telemetry_writer`, `audit_writer`, `exporter`, `grafana`, `loom_writer`, `knowledge_writer`, `knowledge_reader`, `agents_writer`, `agents_reader`, `evals_writer`, `evals_reader`, `schema_migrator` |
 | `clickhouse/` | `data` | Job `clickhouse-migrate`. Applies numbered SQL files and records them in `default.schema_migrations` |
 | `clickhouse-export.yaml` | `data` | Daily CronJob. Reads `audit` and `telemetry`, writes Parquet to the environment bucket |
-| `clickhouse-backup.yaml` | `data` | Daily `BACKUP` to the backup bucket, and a monthly restore rehearsal. Includes `loom`, `loom_telemetry`, and `knowledge` |
+| `clickhouse-backup.yaml` | `data` | Daily `BACKUP` to the backup bucket, and a monthly restore rehearsal. Includes `loom`, `loom_telemetry`, `knowledge`, `agents`, and `evals` |
 | `knowledge.yaml` | `knowledge` | Projector, semantic runtime, and semantic gateway from image `red-rover/graph`. One replica each |
-| `harness.yaml` | `agents` | Control plane, registry, session service, orchestrator, and review worker from image `red-rover/harness` |
+| `harness.yaml` | `agents` | Control plane, registry, session service, orchestrator, review worker, and evaluation service from image `red-rover/harness` |
 | `keycloak-db.yaml` | `identity` | CloudNativePG `Cluster` `keycloak-db`, one instance, database `keycloak` |
 | `dashboards.yaml` | `observability` | Offer-latency dashboard and the authorization-decision table |
 | `rules.yaml` | `observability` | Offer-latency alert and a watchdog |
@@ -66,7 +66,7 @@ flowchart TB
 | Namespace | Admission | What runs there |
 | --- | --- | --- |
 | `apps` | restricted | Experience shell, BFF, domain APIs, MCP servers. Product path |
-| `agents` | restricted | Harness control plane, registry, session service, orchestrator, and review workers. OpenShell joins on a later tag |
+| `agents` | restricted | Harness control plane, registry, session service, orchestrator, review workers, and evaluation service. OpenShell joins on a later tag |
 | `inference` | restricted | LiteLLM |
 | `data` | baseline | NATS JetStream, ClickHouse |
 | `knowledge` | restricted | Document projector, semantic runtime, semantic gateway |

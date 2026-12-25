@@ -10,6 +10,21 @@ resources:
   requests:
     cpu: 50m
     memory: 128Mi
+  limits:
+    memory: 256Mi
+ports:
+  otlp:
+    enabled: false
+  otlp-http:
+    enabled: false
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
 extraVolumes:
   - name: varlogpods
     hostPath:
@@ -20,32 +35,55 @@ extraVolumeMounts:
     readOnly: true
 config:
   receivers:
-    filelog:
+    otlp: null
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    file_log:
       include:
         - /var/log/pods/*/*/*.log
       exclude:
         - /var/log/pods/observability-node_*/*/*.log
       start_at: end
+      include_file_path: true
+      operators:
+        - type: container
+          id: container-parser
+        # JSON stdout, including audit lines, becomes log attributes.
+        # The gateway routes red-rover.record=audit from those attributes.
+        - type: json_parser
+          id: json-body
+          if: 'body matches "^\\s*\\{"'
+          parse_from: body
+          parse_to: attributes
+          on_error: send
   processors:
+    batch: null
     memory_limiter:
       check_interval: 1s
       limit_percentage: 75
       spike_limit_percentage: 15
-    batch: {}
-    k8sattributes:
+    k8s_attributes:
       extract:
         metadata:
           - k8s.namespace.name
           - k8s.pod.name
           - k8s.deployment.name
   exporters:
-    otlp:
+    debug: null
+    otlp_grpc:
       endpoint: collector-gateway.observability.svc.cluster.local:4317
       tls:
         insecure: true
+      sending_queue:
+        enabled: true
+        batch:
+          enabled: true
   service:
     pipelines:
+      traces: null
+      metrics: null
       logs:
-        receivers: [filelog]
-        processors: [memory_limiter, k8sattributes, batch]
-        exporters: [otlp]
+        receivers: [file_log]
+        processors: [memory_limiter, k8s_attributes]
+        exporters: [otlp_grpc]

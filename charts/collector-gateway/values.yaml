@@ -15,6 +15,8 @@ resources:
   requests:
     cpu: 100m
     memory: 256Mi
+  limits:
+    memory: 512Mi
 extraEnvs:
   - name: CLICKHOUSE_TELEMETRY_PASSWORD
     valueFrom:
@@ -26,8 +28,20 @@ extraEnvs:
       secretKeyRef:
         name: clickhouse-users
         key: audit_writer
+ports:
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
 config:
   receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
     otlp:
       protocols:
         grpc:
@@ -35,21 +49,32 @@ config:
         http:
           endpoint: 0.0.0.0:4318
   processors:
+    batch: null
     memory_limiter:
       check_interval: 1s
       limit_percentage: 75
       spike_limit_percentage: 15
-    batch:
-      timeout: 5s
-      send_batch_size: 1024
     attributes/redact:
       actions:
         - key: http.request.header.authorization
           action: delete
         - key: url.query
           action: delete
+    transform/sample_key:
+      error_mode: ignore
+      log_statements:
+        - context: log
+          statements:
+            - set(log.attributes["red-rover.sample_key"], SHA256(Concat([String(log.observed_time_unix_nano), String(log.time_unix_nano), String(log.body)], "|")))
     probabilistic_sampler:
       sampling_percentage: 10
+    probabilistic_sampler/logs:
+      sampling_percentage: 10
+      from_attribute: red-rover.sample_key
+    attributes/drop_sample_key:
+      actions:
+        - key: red-rover.sample_key
+          action: delete
     filter/only_audit:
       error_mode: ignore
       logs:
@@ -61,12 +86,25 @@ config:
         log_record:
           - 'attributes["red-rover.record"] == "audit"'
   exporters:
-    otlphttp/loki:
+    debug: null
+    otlp_http/loki:
       endpoint: http://loki-gateway.observability.svc.cluster.local/otlp
-    otlp/tempo:
+      sending_queue:
+        enabled: true
+        batch:
+          enabled: true
+          min_size: 1024
+          flush_timeout: 5s
+    otlp_grpc/tempo:
       endpoint: tempo.observability.svc.cluster.local:4317
       tls:
         insecure: true
+      sending_queue:
+        enabled: true
+        batch:
+          enabled: true
+          min_size: 1024
+          flush_timeout: 5s
     clickhouse/telemetry:
       endpoint: tcp://clickhouse-data.data.svc.cluster.local:9000
       database: telemetry
@@ -74,6 +112,12 @@ config:
       password: ${env:CLICKHOUSE_TELEMETRY_PASSWORD}
       create_schema: true
       ttl: 720h
+      sending_queue:
+        enabled: true
+        batch:
+          enabled: true
+          min_size: 1024
+          flush_timeout: 5s
     clickhouse/audit:
       endpoint: tcp://clickhouse-data.data.svc.cluster.local:9000
       database: audit
@@ -81,25 +125,32 @@ config:
       password: ${env:CLICKHOUSE_AUDIT_PASSWORD}
       create_schema: true
       ttl: 2160h
+      sending_queue:
+        enabled: true
+        batch:
+          enabled: true
+          min_size: 1024
+          flush_timeout: 5s
   service:
     pipelines:
+      metrics: null
       logs:
         receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, batch]
-        exporters: [otlphttp/loki]
+        processors: [memory_limiter, attributes/redact]
+        exporters: [otlp_http/loki]
       traces:
         receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, batch]
-        exporters: [otlp/tempo]
+        processors: [memory_limiter, attributes/redact]
+        exporters: [otlp_grpc/tempo]
       logs/analytics:
         receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, filter/drop_audit, probabilistic_sampler, batch]
+        processors: [memory_limiter, attributes/redact, filter/drop_audit, transform/sample_key, probabilistic_sampler/logs, attributes/drop_sample_key]
         exporters: [clickhouse/telemetry]
       traces/analytics:
         receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, probabilistic_sampler, batch]
+        processors: [memory_limiter, attributes/redact, probabilistic_sampler]
         exporters: [clickhouse/telemetry]
       logs/audit:
         receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, filter/only_audit, batch]
+        processors: [memory_limiter, attributes/redact, filter/only_audit]
         exporters: [clickhouse/audit]

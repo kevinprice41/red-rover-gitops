@@ -47,11 +47,11 @@ spec:
       name: kube-prometheus-stack
       version: pin-at-release
     loki:
-      repository: https://grafana.github.io/helm-charts
+      repository: https://grafana-community.github.io/helm-charts
       name: loki
       version: pin-at-release
     tempo:
-      repository: https://grafana.github.io/helm-charts
+      repository: https://grafana-community.github.io/helm-charts
       name: tempo
       version: pin-at-release
     collector:

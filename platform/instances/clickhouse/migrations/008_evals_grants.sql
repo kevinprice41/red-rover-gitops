@@ -1,0 +1,2 @@
+GRANT CREATE DATABASE, CREATE TABLE, INSERT, SELECT, ALTER DELETE ON evals.* TO evals_writer;
+GRANT SELECT ON evals.* TO evals_reader;

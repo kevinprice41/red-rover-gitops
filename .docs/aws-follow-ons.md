@@ -27,6 +27,8 @@ Pod Identity associations stay in CloudFormation. The ServiceAccount name in the
 | Pod Identity for the semantic gateway | `RedRoverKnowledgeGateway-<client>-<environment>` on service account `semantic-gateway` in `knowledge`. Read the document prefixes. No `PutObject`. |
 | Document buckets on the S3 gateway | When the install uses the foundation and product document buckets, those bucket ARNs join the same allow list. |
 | ClickHouse users `agents_writer` and `agents_reader` | Passwords on `/red-rover/<clientId>/<environmentId>/data/clickhouse-users`. |
+| ClickHouse users `evals_writer` and `evals_reader` | Passwords on the same `clickhouse-users` secret. |
 | Pod Identity for the session service and registry publisher | S3 on prefix `agents/` of the environment bucket, scoped to `agents/sessions/` and `agents/registry/`. The worker has no AWS identity. |
+| Pod Identity for the evaluation service | S3 on prefix `agents/eval/` of the environment bucket. Seed fixtures also ship in the harness image. |
 
 Grafana, Prometheus, Keycloak, NATS, KEDA, and the controllers that only call AWS through an existing role need no new association.

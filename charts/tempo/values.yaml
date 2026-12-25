@@ -3,11 +3,30 @@
 fullnameOverride: tempo
 tempo:
   retention: 168h
+  reportingEnabled: false
   receivers:
     otlp:
       protocols:
         grpc:
           endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  backendWorker:
+    backend_scheduler_addr: 127.0.0.1:9095
+  querier:
+    frontend_worker:
+      frontend_address: 127.0.0.1:9095
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: http://monitoring-prometheus.observability.svc.cluster.local:9090/api/v1/write
+    storage:
+      path: /var/tempo/generator
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
+          - span-metrics
   storage:
     trace:
       backend: s3
@@ -31,3 +50,5 @@ resources:
   requests:
     cpu: 100m
     memory: 512Mi
+  limits:
+    memory: 1Gi
