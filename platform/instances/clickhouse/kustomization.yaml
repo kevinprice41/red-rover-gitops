@@ -18,3 +18,4 @@ configMapGenerator:
       - migrations/007_evals.sql
       - migrations/008_evals_grants.sql
       - migrations/009_otel_writer_select.sql
+      - migrations/010_run_events.sql
