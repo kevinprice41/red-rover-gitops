@@ -1,6 +1,6 @@
 # Cluster `acme-primary`
 
-Flux entry for client `acme`, environment `primary`. The private runner applies the files in `flux-system/` once. After that, Flux reconciles this directory from `main`.
+Flux entry for client `acme`, environment `primary`. The private runner applies the files in `flux-system/` at bootstrap. The wave Kustomizations then reconcile `platform/` and `environments/acme-primary/` from `main`. No current wave path is `./clusters/acme-primary`.
 
 | File | When it is applied |
 | --- | --- |
@@ -12,4 +12,4 @@ Flux entry for client `acme`, environment `primary`. The private runner applies 
 
 The environment overlay this cluster reads is [`environments/acme-primary/`](../../environments/acme-primary/).
 
-Bootstrap steps are in [`.docs/operations/01-bootstrap-flux.md`](../../.docs/operations/01-bootstrap-flux.md).
+Bootstrap steps are in [`.docs/implementation/flows.md`](../../.docs/implementation/flows.md).
