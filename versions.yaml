@@ -1,5 +1,4 @@
-# The GitHub Actions release workflow fills version and records the arm64 image digests it mirrored.
-# The strings below name the upstream chart. They are not installable pins.
+# Vendored chart versions. Image tags stay pin-at-release until the promotion workflow fills them.
 apiVersion: source.red-rover.io/v1
 kind: ChartCatalog
 metadata:
@@ -17,75 +16,75 @@ spec:
     aws-load-balancer-controller:
       repository: https://aws.github.io/eks-charts
       name: aws-load-balancer-controller
-      version: pin-at-release
+      version: 3.8.0
     external-dns:
       repository: https://kubernetes-sigs.github.io/external-dns/
       name: external-dns
-      version: pin-at-release
+      version: 1.24.0
     external-secrets:
       repository: https://charts.external-secrets.io
       name: external-secrets
-      version: pin-at-release
+      version: 3.0.0
     metrics-server:
       repository: https://kubernetes-sigs.github.io/metrics-server/
       name: metrics-server
-      version: pin-at-release
+      version: 3.14.0
     keda:
       repository: https://kedacore.github.io/charts
       name: keda
-      version: pin-at-release
+      version: 2.21.2
     velero:
       repository: https://vmware-tanzu.github.io/helm-charts
       name: velero
-      version: pin-at-release
+      version: 12.2.6
     node-exporter:
       repository: https://prometheus-community.github.io/helm-charts
       name: prometheus-node-exporter
-      version: pin-at-release
+      version: 6.0.1
     monitoring:
       repository: https://prometheus-community.github.io/helm-charts
       name: kube-prometheus-stack
-      version: pin-at-release
+      version: 97.3.1
     loki:
       repository: https://grafana-community.github.io/helm-charts
       name: loki
-      version: pin-at-release
+      version: 22.8.4
     tempo:
       repository: https://grafana-community.github.io/helm-charts
       name: tempo
-      version: pin-at-release
+      version: 3.2.2
     collector:
       repository: https://open-telemetry.github.io/opentelemetry-helm-charts
       name: opentelemetry-collector
-      version: pin-at-release
+      version: 0.185.2
     nats:
       repository: https://nats-io.github.io/k8s/helm/charts/
       name: nats
-      version: pin-at-release
+      version: 2.15.4
     clickhouse-operator:
       repository: https://altinity.github.io/clickhouse-operator
       name: altinity-clickhouse-operator
-      version: pin-at-release
+      version: 0.28.2
     cloudnative-pg:
       repository: https://cloudnative-pg.github.io/charts
       name: cloudnative-pg
-      version: pin-at-release
+      version: 0.30.0
     keycloak:
       repository: https://codecentric.github.io/helm-charts
       name: keycloakx
-      version: 26.8.4
+      version: 7.4.1
     cert-manager:
       repository: https://charts.jetstack.io
       name: cert-manager
-      version: pin-at-release
+      version: v1.22.0
     aws-privateca-issuer:
       repository: https://cert-manager.github.io/aws-privateca-issuer
       name: aws-privateca-issuer
-      version: pin-at-release
+      version: v1.14.0
     litellm:
-      repository: https://github.com/BerriAI/litellm
-      name: deploy/charts/litellm-helm
-      version: pin-at-release
+      repository: oci://ghcr.io/berriai
+      name: litellm-helm
+      version: 1.110.4
   images:
     clickhouse-export:
       name: red-rover/clickhouse-export
@@ -98,4 +97,16 @@ spec:
     rbac:
       name: red-rover/rbac
       contents: Grant catalog and access resolve. Writes ClickHouse database rbac as rbac_writer.
+      version: pin-at-release
+    foundation:
+      name: red-rover/foundation
+      contents: Foundation administrative application. React shell and Python API on port 8080.
+      version: pin-at-release
+    document-hub:
+      name: red-rover/document-hub
+      contents: Document hub HTTP API on port 4177.
+      version: pin-at-release
+    harness:
+      name: red-rover/harness
+      contents: Agent harness control, registry, session, orchestrator, worker, and eval.
       version: pin-at-release

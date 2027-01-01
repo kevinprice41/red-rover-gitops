@@ -27,6 +27,8 @@ flowchart TB
 | Knowledge | Three Deployments in `foundations`. See [knowledge.md](knowledge.md) |
 | Harness | Six Deployments in `foundations`. See [harness.md](harness.md) |
 | RBAC | One Deployment in `foundations`. See [identity.md](identity.md) |
+| Document hub | One Deployment in `foundations`. Service port 4177 |
+| Foundation | One Deployment in `foundations`. See [foundation.md](foundation.md) |
 
 NATS comment: products create streams. A three-node cluster waits on a third Availability Zone.
 

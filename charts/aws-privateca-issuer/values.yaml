@@ -1,11 +1,94 @@
-# serviceAccount name matches the Pod Identity role scoped to the subordinate CA.
-# The issuer ARN comes from the environment ConfigMap.
+replicaCount: 2
+image:
+  repository: public.ecr.aws/k1n1h4h4/cert-manager-aws-privateca-issuer
+  pullPolicy: IfNotPresent
+  tag: ''
+disableApprovedCheck: false
+disableClientSideRateLimiting: false
+disableClusterIssuerAmbientCredentials: false
+enableIssuerAmbientCredentials: false
+enableLegacySecretCredentials: true
+serviceAccountTokenRequests: []
+enableLegacyControllerServiceAccountToken: true
+imagePullSecrets: []
+nameOverride: ''
+fullnameOverride: ''
+revisionHistoryLimit: 10
 serviceAccount:
   create: true
+  annotations: {}
   name: aws-privateca-issuer
-nodeSelector:
-  workload: system
+rbac:
+  create: true
+service:
+  type: ClusterIP
+  port: 8080
+deploymentAnnotations: {}
+podAnnotations: {}
+podSecurityContext:
+  runAsUser: 65532
+securityContext:
+  allowPrivilegeEscalation: false
 resources:
+  limits:
+    cpu: 50m
+    memory: 64Mi
   requests:
     cpu: 25m
     memory: 64Mi
+nodeSelector:
+  workload: system
+tolerations: []
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/os
+          operator: In
+          values:
+          - linux
+        - key: kubernetes.io/arch
+          operator: In
+          values:
+          - amd64
+          - arm64
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - aws-privateca-issuer
+        topologyKey: kubernetes.io/hostname
+      weight: 100
+topologySpreadConstraints:
+- maxSkew: 1
+  topologyKey: topology.kubernetes.io/zone
+  whenUnsatisfiable: ScheduleAnyway
+  labelSelector:
+    matchLabels:
+      app.kubernetes.io/name: aws-privateca-issuer
+priorityClassName: ''
+env: null
+podLabels: {}
+volumes: []
+volumeMounts: []
+extraContainers: []
+podDisruptionBudget:
+  maxUnavailable: 1
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80
+approverRole:
+  enabled: true
+  serviceAccountName: cert-manager
+  namespace: cert-manager
+serviceMonitor:
+  create: false
+  annotations: {}
+  labels: {}

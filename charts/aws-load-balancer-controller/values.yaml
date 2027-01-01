@@ -1,19 +1,178 @@
-# clusterName, region, and vpcId come from the environment ConfigMap.
-# The ServiceAccount name matches the Pod Identity association in eks-addons-aws.
 replicaCount: 2
+revisionHistoryLimit: 10
+image:
+  repository: public.ecr.aws/eks/aws-load-balancer-controller
+  tag: v3.8.0
+  pullPolicy: IfNotPresent
+runtimeClassName: ''
+imagePullSecrets: []
+nameOverride: ''
+fullnameOverride: ''
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
 serviceAccount:
   create: true
+  annotations: {}
   name: aws-load-balancer-controller
-nodeSelector:
-  workload: system
-defaultTargetType: ip
-enableShield: false
-enableWaf: true
-enableWafv2: true
+  automountServiceAccountToken: true
+  imagePullSecrets: null
+rbac:
+  create: true
+podSecurityContext:
+  fsGroup: 65534
+securityContext:
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+terminationGracePeriodSeconds: 10
 resources:
   requests:
     cpu: 50m
     memory: 128Mi
+priorityClassName: system-cluster-critical
+nodeSelector:
+  workload: system
+tolerations: []
+affinity: {}
+configureDefaultAffinity: true
+topologySpreadConstraints: []
+updateStrategy: {}
+serviceAnnotations: {}
+deploymentAnnotations: {}
+podAnnotations: {}
+podLabels: {}
+additionalLabels: {}
+enableCertManager: false
+certManager:
+  duration: 8760h0m0s
+  renewBefore: 720h0m0s
+  revisionHistoryLimit: null
+  privateKey: {}
+  rootCert:
+    duration: 43800h0m0s
+    commonName: ca.webhook.aws-load-balancer-controller
+clusterName: null
+cluster:
+  dnsDomain: cluster.local
+ingressClass: alb
 ingressClassParams:
   create: false
+  name: null
+  spec: {}
 createIngressClassResource: false
+region: null
+vpcId: null
+vpcTags: {}
+awsApiEndpoints: null
+awsApiThrottle: null
+awsMaxRetries: null
+defaultTargetType: ip
+defaultLoadBalancerScheme: null
+enablePodReadinessGateInject: null
+enableShield: false
+enableWaf: true
+enableWafv2: true
+ingressMaxConcurrentReconciles: null
+logLevel: null
+metricsBindAddr: ''
+webhookConfig:
+  disableIngressValidation: null
+  ingressValdationFailurePolicy: Fail
+  ingressValidationObjectSelector:
+    matchExpressions: null
+    matchLabels: null
+  ingressValidationNamespaceSelector:
+    matchExpressions: null
+    matchLabels: null
+webhookBindPort: null
+webhookTLS:
+  caCert: null
+  cert: null
+  key: null
+keepTLSSecret: false
+webhookNamespaceSelectors: null
+serviceMaxConcurrentReconciles: null
+targetgroupbindingMaxConcurrentReconciles: null
+targetgroupbindingMaxExponentialBackoffDelay: null
+targetgroupbindingRequeueDuration: null
+albGatewayMaxConcurrentReconciles: null
+nlbGatewayMaxConcurrentReconciles: null
+globalAcceleratorMaxConcurrentReconciles: null
+globalAcceleratorMaxExponentialBackoffDelay: null
+lbStabilizationMonitorInterval: null
+syncPeriod: null
+watchNamespace: null
+disableIngressClassAnnotation: null
+disableIngressGroupNameAnnotation: null
+tolerateNonExistentBackendService: null
+tolerateNonExistentBackendAction: null
+defaultSSLPolicy: null
+livenessProbe:
+  failureThreshold: 2
+  httpGet:
+    path: /healthz
+    port: 61779
+    scheme: HTTP
+  initialDelaySeconds: 30
+  timeoutSeconds: 10
+readinessProbe:
+  failureThreshold: 2
+  httpGet:
+    path: /readyz
+    port: 61779
+    scheme: HTTP
+  successThreshold: 1
+  initialDelaySeconds: 10
+  timeoutSeconds: 10
+env: null
+hostNetwork: false
+dnsPolicy: null
+extraVolumeMounts: null
+extraVolumes: null
+defaultTags: {}
+podDisruptionBudget: {}
+externalManagedTags: []
+enableEndpointSlices: null
+enableBackendSecurityGroup: null
+enableManageBackendSecurityGroupRules: null
+backendSecurityGroup: null
+disableRestrictedSecurityGroupRules: null
+maxTargetsPerTargetGroup: null
+quicCidEncryptionUsePodIdentity: null
+controllerConfig:
+  featureGates: {}
+certManagement: {}
+certDiscovery:
+  allowedCertificateAuthorityARNs: ''
+objectSelector:
+  matchExpressions: null
+  matchLabels: null
+serviceMonitor:
+  enabled: false
+  namespace: null
+  additionalLabels: {}
+  interval: 1m
+  scrapeTimeout: null
+  relabelings: null
+  metricRelabelings: null
+clusterSecretsPermissions:
+  allowAllSecrets: false
+ingressClassConfig:
+  default: false
+enableServiceMutatorWebhook: true
+serviceMutatorWebhookConfig:
+  failurePolicy: Fail
+  objectSelector:
+    matchExpressions: []
+    matchLabels: {}
+  namespaceSelectors: null
+  matchConditions: []
+  operations:
+  - CREATE
+podMutatorWebhookConfig:
+  failurePolicy: Ignore
+serviceTargetENISGTags: null
+loadBalancerClass: null

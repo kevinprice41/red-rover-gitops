@@ -13,11 +13,12 @@ red-rover-gitops/
 ├── platform/
 │   ├── prerequisites/namespaces.yaml
 │   ├── services/                 fifteen HelmReleases
-│   ├── instances/                raw objects, rbac, and ClickHouse migrations
-│   ├── identity/                 Keycloak HelmRelease and realm import
+│   ├── instances/                raw objects, hub, rbac, and ClickHouse migrations
+│   ├── identity/                 Keycloak HelmRelease, contract Service, realm import
+│   ├── foundation/               foundation admin Deployment and Ingress
 │   ├── bedrock/litellm.yaml
 │   └── private-ca/               cert-manager and issuer, unwired
-├── charts/                       nineteen wrappers
+├── charts/                       vendored Helm charts
 ├── versions.yaml
 ├── scripts/check-manifests.py
 ├── .github/workflows/
@@ -43,7 +44,7 @@ flowchart TB
 | --- | --- | --- |
 | `clusters/<id>/` | GitRepository, Kustomization waves, Flux node patch, helm ServiceAccount, GitHub status | Chart values, product digests |
 | `platform/` | Namespaces, HelmReleases, instance manifests | Hostnames, ARNs, bucket names |
-| `charts/` | Chart wrappers and values that are the same for every tenant | Tenant ECR URIs, except Grafana which is overlay-only |
+| `charts/` | Vendored Helm charts and values that are the same for every tenant | Tenant ECR URIs, except Grafana which is overlay-only |
 | `environments/<id>/` | StorageClass, values ConfigMaps, NetworkPolicy, ExternalSecrets, products | Platform HelmReleases |
 
 ## Cluster entry
@@ -53,7 +54,7 @@ flowchart TB
 | File | Role |
 | --- | --- |
 | `git-repository.yaml` | `GitRepository/gitops`. URL `ssh://git@github.com/kevinprice41/red-rover-gitops.git`, branch `main`, interval `5m`, secret `gitops-git-read` |
-| `kustomizations.yaml` | Eight waves and their dependencies. Comment describes the optional `private-ca` wave |
+| `kustomizations.yaml` | Nine waves and their dependencies. Comment describes the optional `private-ca` wave |
 | `system-node-patch.yaml` | Strategic merge that sets `nodeSelector: workload: system` on `source-controller`, `kustomize-controller`, `helm-controller`, and `notification-controller` |
 | `platform-helm-service-account.yaml` | ServiceAccount `platform-helm` in `flux-system`. Comment says the platform release workflow generates the ClusterRole. Git currently has the ServiceAccount only |
 | `github-status.yaml` | ExternalSecret `github-status-token`, Provider `github-status`, Alert `promotion-status`. Applied after External Secrets is Ready |
@@ -119,8 +120,9 @@ environments/acme-primary/
 | --- | --- |
 | `platform/prerequisites/` | `namespaces.yaml` |
 | `platform/services/` | `aws-load-balancer-controller`, `external-dns`, `external-secrets`, `metrics-server`, `keda`, `velero`, `node-exporter`, `monitoring`, `loki`, `tempo`, `collector-gateway`, `collector-agent`, `nats`, `clickhouse-operator`, `cloudnative-pg` |
-| `platform/instances/` | `ingress-classes.yaml`, `clickhouse.yaml`, `clickhouse/` migrate package, `clickhouse-export.yaml`, `clickhouse-backup.yaml`, `knowledge.yaml`, `harness.yaml`, `rbac.yaml`, `interface.yaml`, `keycloak-db.yaml`, `dashboards.yaml`, `rules.yaml` |
-| `platform/identity/` | `keycloak.yaml`, `realm-red-rover.yaml` |
+| `platform/instances/` | `ingress-classes.yaml`, `clickhouse.yaml`, `clickhouse/` migrate package, `clickhouse-export.yaml`, `clickhouse-backup.yaml`, `knowledge.yaml`, `harness.yaml`, `hub.yaml`, `rbac.yaml`, `keycloak-db.yaml`, `dashboards.yaml`, `rules.yaml` |
+| `platform/foundation/` | `foundation.yaml` ServiceAccount, ConfigMap, Deployment, Service, Ingress |
+| `platform/identity/` | `keycloak.yaml`, `keycloak-service.yaml`, `realm-red-rover.yaml` |
 | `platform/bedrock/` | `litellm.yaml` |
 | `platform/private-ca/` | `namespace.yaml` (`cert-manager`), `cert-manager.yaml`, `aws-privateca-issuer.yaml` |
 
@@ -128,17 +130,17 @@ environments/acme-primary/
 
 ## Charts
 
-Each `charts/<name>/` directory has `Chart.yaml` and `values.yaml`. Chart version is `0.0.0-review`. `appVersion` is `pin-at-release`, except Keycloak `26.8.4`. Description text says the GitHub Actions release workflow vendors the upstream chart named in `versions.yaml` and rewrites images to the environment ECR.
+Each `charts/<name>/` directory is a vendored upstream chart. Chart versions match `versions.yaml`. Keycloak chart `keycloakx` is `7.4.1`. Chart values pin image tag `26.8.4`. Chart `appVersion` on the vendored Keycloak chart is `26.8.3`. Chart default `http.relativePath` is `/auth`. Tenant overlays do not change that path. Local overlays set it to `/`.
 
-Wrappers present:
+Charts present:
 
 `aws-load-balancer-controller`, `external-dns`, `external-secrets`, `metrics-server`, `keda`, `velero`, `node-exporter`, `monitoring`, `loki`, `tempo`, `collector-gateway`, `collector-agent`, `nats`, `clickhouse-operator`, `cloudnative-pg`, `keycloak`, `litellm`, `cert-manager`, `aws-privateca-issuer`.
 
 ## Catalog and CI
 
-`versions.yaml` is kind `ChartCatalog`. Kubernetes is `pin-to-environment-eks-version`. Flux components are `source-controller`, `kustomize-controller`, `helm-controller`, `notification-controller`. Keycloak chart version is `26.8.4`. Other chart versions are `pin-at-release`. Images listed: `red-rover/clickhouse-export`, `red-rover/graph`, and `red-rover/rbac`.
+`versions.yaml` is kind `ChartCatalog`. Kubernetes is `pin-to-environment-eks-version`. Flux components are `source-controller`, `kustomize-controller`, `helm-controller`, `notification-controller`. Chart versions are the vendored upstream versions. Images listed: `red-rover/clickhouse-export`, `red-rover/graph`, `red-rover/rbac`, `red-rover/foundation`, `red-rover/document-hub`, and `red-rover/harness`. Application image tags stay `pin-at-release`.
 
-`scripts/check-manifests.py` walks the tree, parses every `.yaml` and `.yml` when PyYAML is installed, rejects a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`, and checks the auth contract. Skip directories: `.git`, `.venv`, `__pycache__`. YAML parse runs only when PyYAML imports.
+`scripts/check-manifests.py` walks the tree, parses every `.yaml` and `.yml` outside `charts/` when PyYAML is installed, rejects a leftover prior-product name, and checks the auth contract. Skip directories: `.git`, `.venv`, `__pycache__`. YAML parse runs only when PyYAML imports. Laptop overlay directories are rejected if they reappear.
 
 `.github/workflows/pull-request-checks.yaml` runs that script on pull requests and on pushes to `main`.
 

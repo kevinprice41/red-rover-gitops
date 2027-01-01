@@ -1,90 +1,110 @@
-# OpenTelemetry Collector contrib, Deployment. One place for redaction.
-# Loki and Tempo receive every accepted record.
-# ClickHouse database telemetry receives a 10 percent sample, excluding audit rows.
-# ClickHouse database audit receives every log with red-rover.record=audit.
+nameOverride: ''
 fullnameOverride: collector-gateway
 mode: deployment
-replicaCount: 1
-image:
-  repository: otel/opentelemetry-collector-contrib
-nodeSelector:
-  workload: system
-podLabels:
-  red-rover.io/component: collector-gateway
-resources:
-  requests:
-    cpu: 100m
-    memory: 256Mi
-  limits:
-    memory: 512Mi
-extraEnvs:
-  - name: CLICKHOUSE_TELEMETRY_PASSWORD
-    valueFrom:
-      secretKeyRef:
-        name: clickhouse-users
-        key: telemetry_writer
-  - name: CLICKHOUSE_AUDIT_PASSWORD
-    valueFrom:
-      secretKeyRef:
-        name: clickhouse-users
-        key: audit_writer
-ports:
-  jaeger-compact:
+apiVersion: apps/v1
+namespaceOverride: ''
+presets:
+  logsCollection:
     enabled: false
-  jaeger-thrift:
+    includeCollectorLogs: false
+    storeCheckpoints: false
+    maxRecombineLogSize: 102400
+  hostMetrics:
     enabled: false
-  jaeger-grpc:
+    hardenedMode: false
+  kubernetesAttributes:
     enabled: false
-  zipkin:
+    extractAllPodLabels: false
+    extractAllPodAnnotations: false
+  kubeletMetrics:
     enabled: false
+  kubernetesEvents:
+    enabled: false
+    useK8sEventsReceiver: false
+  kubernetesObjects:
+    enabled: false
+    watch: false
+    core:
+      enabled: true
+    rbac:
+      enabled: true
+    storage:
+      enabled: true
+    networking:
+      enabled: true
+    autoscaling:
+      enabled: true
+      vpa:
+        enabled: false
+    policy:
+      enabled: true
+    apiExtensions:
+      enabled: true
+    events:
+      enabled: false
+  clusterMetrics:
+    enabled: false
+  annotationDiscovery:
+    logs:
+      enabled: false
+    metrics:
+      enabled: false
+  profiling:
+    enabled: false
+  resourceDetection:
+    enabled: false
+    env:
+      enabled: true
+    k8s_api:
+      enabled: true
+    eks:
+      enabled: false
+    aks:
+      enabled: false
+    gcp:
+      enabled: false
+configMap:
+  create: true
+  existingName: ''
+internalTelemetryViaOTLP:
+  endpoint: ''
+  headers: []
+  traces:
+    enabled: false
+    endpoint: ''
+    headers: []
+  metrics:
+    enabled: false
+    endpoint: ''
+    headers: []
+  logs:
+    enabled: false
+    endpoint: ''
+    headers: []
+telemetry:
+  resourceAttributes:
+    default:
+      k8s.namespace.name:
+        enabled: true
+        value: ${env:OTEL_K8S_NAMESPACE}
+      k8s.node.name:
+        enabled: true
+        value: ${env:OTEL_K8S_NODE_NAME}
+      k8s.node.ip:
+        enabled: true
+        value: ${env:OTEL_K8S_NODE_IP}
+      k8s.pod.name:
+        enabled: true
+        value: ${env:OTEL_K8S_POD_NAME}
+      k8s.pod.ip:
+        enabled: true
+        value: ${env:OTEL_K8S_POD_IP}
+      host.name:
+        enabled: true
+        value: ${env:OTEL_K8S_NODE_NAME}
+    extra: {}
+rewriteDeprecatedComponentNames: true
 config:
-  receivers:
-    jaeger: null
-    zipkin: null
-    prometheus: null
-    otlp:
-      protocols:
-        grpc:
-          endpoint: 0.0.0.0:4317
-        http:
-          endpoint: 0.0.0.0:4318
-  processors:
-    batch: null
-    memory_limiter:
-      check_interval: 1s
-      limit_percentage: 75
-      spike_limit_percentage: 15
-    attributes/redact:
-      actions:
-        - key: http.request.header.authorization
-          action: delete
-        - key: url.query
-          action: delete
-    transform/sample_key:
-      error_mode: ignore
-      log_statements:
-        - context: log
-          statements:
-            - set(log.attributes["red-rover.sample_key"], SHA256(Concat([String(log.observed_time_unix_nano), String(log.time_unix_nano), String(log.body)], "|")))
-    probabilistic_sampler:
-      sampling_percentage: 10
-    probabilistic_sampler/logs:
-      sampling_percentage: 10
-      from_attribute: red-rover.sample_key
-    attributes/drop_sample_key:
-      actions:
-        - key: red-rover.sample_key
-          action: delete
-    filter/only_audit:
-      error_mode: ignore
-      logs:
-        log_record:
-          - 'not (attributes["red-rover.record"] == "audit")'
-    filter/drop_audit:
-      error_mode: ignore
-      logs:
-        log_record:
-          - 'attributes["red-rover.record"] == "audit"'
   exporters:
     debug: null
     otlp_http/loki:
@@ -131,26 +151,304 @@ config:
           enabled: true
           min_size: 1024
           flush_timeout: 5s
-  service:
-    pipelines:
-      metrics: null
+  extensions:
+    health_check:
+      endpoint: ${env:MY_POD_IP}:13133
+  processors:
+    batch: null
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 75
+      spike_limit_percentage: 15
+    attributes/redact:
+      actions:
+      - key: http.request.header.authorization
+        action: delete
+      - key: url.query
+        action: delete
+    transform/sample_key:
+      error_mode: ignore
+      log_statements:
+      - context: log
+        statements:
+        - set(log.attributes["red-rover.sample_key"], SHA256(Concat([String(log.observed_time_unix_nano),
+          String(log.time_unix_nano), String(log.body)], "|")))
+    probabilistic_sampler:
+      sampling_percentage: 10
+    probabilistic_sampler/logs:
+      sampling_percentage: 10
+      from_attribute: red-rover.sample_key
+    attributes/drop_sample_key:
+      actions:
+      - key: red-rover.sample_key
+        action: delete
+    filter/only_audit:
+      error_mode: ignore
       logs:
-        receivers: [otlp]
-        processors: [memory_limiter, attributes/redact]
-        exporters: [otlp_http/loki]
+        log_record:
+        - not (attributes["red-rover.record"] == "audit")
+    filter/drop_audit:
+      error_mode: ignore
+      logs:
+        log_record:
+        - attributes["red-rover.record"] == "audit"
+  receivers:
+    jaeger: null
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+    prometheus: null
+    zipkin: null
+  service:
+    telemetry:
+      metrics:
+        readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: ${env:MY_POD_IP}
+                port: 8888
+    extensions:
+    - health_check
+    pipelines:
+      logs:
+        exporters:
+        - otlp_http/loki
+        processors:
+        - memory_limiter
+        - attributes/redact
+        receivers:
+        - otlp
+      metrics: null
       traces:
-        receivers: [otlp]
-        processors: [memory_limiter, attributes/redact]
-        exporters: [otlp_grpc/tempo]
+        exporters:
+        - otlp_grpc/tempo
+        processors:
+        - memory_limiter
+        - attributes/redact
+        receivers:
+        - otlp
       logs/analytics:
-        receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, filter/drop_audit, transform/sample_key, probabilistic_sampler/logs, attributes/drop_sample_key]
-        exporters: [clickhouse/telemetry]
+        receivers:
+        - otlp
+        processors:
+        - memory_limiter
+        - attributes/redact
+        - filter/drop_audit
+        - transform/sample_key
+        - probabilistic_sampler/logs
+        - attributes/drop_sample_key
+        exporters:
+        - clickhouse/telemetry
       traces/analytics:
-        receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, probabilistic_sampler]
-        exporters: [clickhouse/telemetry]
+        receivers:
+        - otlp
+        processors:
+        - memory_limiter
+        - attributes/redact
+        - probabilistic_sampler
+        exporters:
+        - clickhouse/telemetry
       logs/audit:
-        receivers: [otlp]
-        processors: [memory_limiter, attributes/redact, filter/only_audit]
-        exporters: [clickhouse/audit]
+        receivers:
+        - otlp
+        processors:
+        - memory_limiter
+        - attributes/redact
+        - filter/only_audit
+        exporters:
+        - clickhouse/audit
+alternateConfig: {}
+global:
+  imageRegistry: ''
+image:
+  repository: otel/opentelemetry-collector-contrib
+  pullPolicy: IfNotPresent
+  tag: ''
+  digest: ''
+imagePullSecrets: []
+command:
+  name: ''
+  extraArgs: []
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ''
+  automountServiceAccountToken: true
+clusterRole:
+  create: false
+  annotations: {}
+  name: ''
+  rules: []
+  clusterRoleBinding:
+    annotations: {}
+    name: ''
+podSecurityContext: {}
+securityContext: {}
+nodeSelector:
+  workload: system
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+priorityClassName: ''
+runtimeClassName: ''
+terminationGracePeriodSeconds: 30
+extraEnvs:
+- name: CLICKHOUSE_TELEMETRY_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: clickhouse-users
+      key: telemetry_writer
+- name: CLICKHOUSE_AUDIT_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: clickhouse-users
+      key: audit_writer
+extraEnvsFrom: []
+extraVolumes: []
+extraVolumeMounts: []
+extraManifests: []
+ports:
+  otlp:
+    enabled: true
+    containerPort: 4317
+    servicePort: 4317
+    hostPort: 4317
+    protocol: TCP
+    appProtocol: grpc
+  otlp-http:
+    enabled: true
+    containerPort: 4318
+    servicePort: 4318
+    hostPort: 4318
+    protocol: TCP
+  jaeger-compact:
+    enabled: false
+    containerPort: 6831
+    servicePort: 6831
+    hostPort: 6831
+    protocol: UDP
+  jaeger-thrift:
+    enabled: false
+    containerPort: 14268
+    servicePort: 14268
+    hostPort: 14268
+    protocol: TCP
+  jaeger-grpc:
+    enabled: false
+    containerPort: 14250
+    servicePort: 14250
+    hostPort: 14250
+    protocol: TCP
+  zipkin:
+    enabled: false
+    containerPort: 9411
+    servicePort: 9411
+    hostPort: 9411
+    protocol: TCP
+  metrics:
+    enabled: false
+    containerPort: 8888
+    servicePort: 8888
+    protocol: TCP
+useGOMEMLIMIT: true
+resizePolicy: []
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+enableConfigChecksumAnnotation: true
+podAnnotations: {}
+podLabels:
+  red-rover.io/component: collector-gateway
+additionalLabels: {}
+hostNetwork: false
+hostPID: false
+hostAliases: []
+dnsPolicy: ''
+dnsConfig: {}
+schedulerName: ''
+replicaCount: 1
+revisionHistoryLimit: 10
+annotations: {}
+extraContainers: []
+initContainers: []
+lifecycleHooks: {}
+livenessProbe:
+  httpGet:
+    port: 13133
+    path: /
+readinessProbe:
+  httpGet:
+    port: 13133
+    path: /
+startupProbe: {}
+service:
+  type: ClusterIP
+  annotations: {}
+ingress:
+  enabled: false
+  additionalIngresses: []
+httproute:
+  enabled: false
+  apiVersion: ''
+  annotations: {}
+  parentRefs: []
+  hostnames: []
+  rules: []
+podMonitor:
+  enabled: false
+  metricsEndpoints:
+  - port: metrics
+  extraLabels: {}
+serviceMonitor:
+  enabled: false
+  metricsEndpoints:
+  - port: metrics
+  extraLabels: {}
+  relabelings: []
+  metricRelabelings: []
+  sampleLimit: 0
+  scrapeProtocols: []
+  scrapeNativeHistograms: null
+  scrapeClassicHistograms: null
+  convertClassicHistogramsToNHCB: null
+podDisruptionBudget:
+  enabled: false
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  behavior: {}
+  targetCPUUtilizationPercentage: 80
+  additionalMetrics: []
+rollout:
+  rollingUpdate: {}
+  strategy: RollingUpdate
+prometheusRule:
+  enabled: false
+  groups: []
+  defaultRules:
+    enabled: false
+    additionalRuleLabels: {}
+    additionalRuleAnnotations: {}
+  extraLabels: {}
+statefulset:
+  volumeClaimTemplates: []
+  podManagementPolicy: Parallel
+  persistentVolumeClaimRetentionPolicy:
+    enabled: false
+    whenDeleted: Retain
+    whenScaled: Retain
+networkPolicy:
+  enabled: false
+  annotations: {}
+  allowIngressFrom: []
+  extraIngressRules: []
+  egressRules: []
+shareProcessNamespace: false

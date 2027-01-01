@@ -9,7 +9,7 @@ resources:
   - knowledge.yaml
   - harness.yaml
   - rbac.yaml
-  - interface.yaml
+  - hub.yaml
   - keycloak-db.yaml
   - dashboards.yaml
   - rules.yaml

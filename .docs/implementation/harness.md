@@ -47,7 +47,7 @@ flowchart LR
   Eval --> CH
 ```
 
-This repository has no `document-hub` or `mcp` Deployment. Those URLs are still set on the control and worker processes.
+`platform/instances/hub.yaml` installs document-hub. This repository has no `mcp` Deployment. The hub and MCP URLs are still set on the control and worker processes.
 
 ## Shared pod shape
 
@@ -166,7 +166,7 @@ Foundations egress from `allow-dns-identity-and-vpc`:
 
 `allow-worker-to-mcp` lets worker pods egress to `acme` on TCP 8080.
 
-`allow-harness-ingress` admits TCP 8080 from other foundations pods and from `observability`. Client namespace `acme` cannot reach harness control.
+`allow-harness-control-ingress` admits TCP 8080 on pods labeled `app.kubernetes.io/name: harness` from `acme`, from other foundations pods, and from `observability`. `allow-harness-ingress` still admits TCP 8080 from other foundations pods and from `observability` with an empty pod selector. Client namespace `acme` does not reach registry, session, worker, orchestrator, or eval through `allow-app-peers`.
 
 ## Versions and products
 

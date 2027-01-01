@@ -1,0 +1,134 @@
+# Hub deploy contract. Service port 4177 matches harness DOCUMENT_HUB_URL.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: document-hub
+  namespace: foundations
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: document-hub
+  namespace: foundations
+data:
+  environmentId: acme-primary
+  foundationBucket: REPLACE_WITH_FOUNDATION_DOCS_BUCKET
+  productBucket: REPLACE_WITH_PRODUCT_DOCS_BUCKET
+  issuerUrl: https://auth.primary.acme.platform.example/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  rbacUrl: http://rbac.foundations.svc:8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-hub
+  namespace: foundations
+  labels:
+    app.kubernetes.io/name: document-hub
+    app.kubernetes.io/part-of: document-hub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: document-hub
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: document-hub
+        app.kubernetes.io/part-of: document-hub
+        red-rover.io/aws-api: s3
+        red-rover.io/component: document-hub
+    spec:
+      serviceAccountName: document-hub
+      nodeSelector:
+        workload: app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: document-hub
+          image: red-rover/document-hub:pin-at-release
+          ports:
+            - name: http
+              containerPort: 4177
+          env:
+            - name: PORT
+              value: "4177"
+            - name: FOUNDATION_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: foundationBucket
+            - name: PRODUCT_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: productBucket
+            - name: GATEWAY_URL
+              value: http://semantic-gateway.foundations.svc:8080
+            - name: PROJECTOR_URL
+              value: http://projector.foundations.svc:8080
+            - name: ENVIRONMENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: environmentId
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: issuerUrl
+            - name: JWKS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: jwksUrl
+            - name: TOKEN_AUDIENCE
+              value: document-hub
+            - name: RBAC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: rbacUrl
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: document-hub
+  namespace: foundations
+spec:
+  selector:
+    app.kubernetes.io/name: document-hub
+  ports:
+    - name: http
+      port: 4177
+      targetPort: http

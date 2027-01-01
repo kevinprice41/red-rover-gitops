@@ -1,6 +1,16 @@
 apiVersion: v2
+appVersion: 2.15.4
+description: A Helm chart for the NATS.io High Speed Cloud Native Distributed Communications
+  Technology.
+home: http://github.com/nats-io/k8s
+icon: https://nats.io/img/nats-icon-color.png
+keywords:
+- nats
+- messaging
+- cncf
+maintainers:
+- email: info@nats.io
+  name: The NATS Authors
+  url: https://github.com/nats-io
 name: nats
-description: Review wrapper. The GitHub Actions release workflow vendors the upstream chart named in versions.yaml and rewrites images to the environment ECR.
-type: application
-version: 0.0.0-review
-appVersion: pin-at-release
+version: 2.15.4
