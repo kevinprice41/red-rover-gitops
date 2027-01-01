@@ -37,6 +37,7 @@ flowchart TB
 | Product | ClickHouse database `product` | product writers. No platform export |
 | Knowledge | ClickHouse `loom`, `loom_telemetry`, `knowledge` | document buckets named in ConfigMap `knowledge-storage` |
 | Harness | ClickHouse `agents` and `evals` | none in this repository |
+| RBAC | ClickHouse `rbac` | none in this repository |
 | NATS | 20Gi gp3 JetStream file store | none |
 | Keycloak database | 20Gi gp3 | none |
 | Kubernetes metadata | Velero | backup bucket prefix `velero/` |

@@ -1,0 +1,122 @@
+# Review profile. One replica. Image comes from the red-rover-rbac promotion path.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rbac
+  namespace: foundations
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rbac
+  namespace: foundations
+data:
+  issuerUrl: https://auth.primary.acme.platform.example/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  clickhouseHost: clickhouse-data.data.svc.cluster.local
+  bootstrapAdmins: user-187
+  rbacUrl: http://rbac.foundations.svc:8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rbac
+  namespace: foundations
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rbac
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rbac
+        app.kubernetes.io/part-of: rbac
+        red-rover.io/component: rbac
+    spec:
+      serviceAccountName: rbac
+      automountServiceAccountToken: false
+      nodeSelector:
+        workload: app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rbac
+          image: red-rover/rbac:pin-at-release
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: issuerUrl
+            - name: JWKS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: jwksUrl
+            - name: TOKEN_AUDIENCE
+              value: rbac
+            - name: STORE_BACKEND
+              value: clickhouse
+            - name: CLICKHOUSE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: clickhouseHost
+            - name: CLICKHOUSE_USER
+              value: rbac_writer
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-users
+                  key: rbac_writer
+            - name: RBAC_BOOTSTRAP_ADMINS
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: bootstrapAdmins
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rbac
+  namespace: foundations
+spec:
+  selector:
+    app.kubernetes.io/name: rbac
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

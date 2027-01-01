@@ -136,7 +136,7 @@ spec:
                   name: knowledge-storage
                   key: clientId
             - name: REQUIRE_AUTH
-              value: "true"
+              value: "false"
             - name: CLICKHOUSE_USER
               value: loom_writer
             - name: CLICKHOUSE_PASSWORD
@@ -266,7 +266,7 @@ spec:
                   name: knowledge-storage
                   key: clientId
             - name: REQUIRE_AUTH
-              value: "true"
+              value: "false"
             - name: OBSERVE_CLUSTER
               value: "true"
             - name: SCRATCH_DIR
@@ -394,6 +394,16 @@ spec:
                 configMapKeyRef:
                   name: knowledge-storage
                   key: issuerUrl
+            - name: JWKS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: jwksUrl
+            - name: RBAC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: knowledge-storage
+                  key: rbacUrl
             - name: EMBEDDING_MODEL
               valueFrom:
                 configMapKeyRef:

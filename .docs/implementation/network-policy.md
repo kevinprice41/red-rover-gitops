@@ -12,15 +12,20 @@ Namespaces with a default-deny policy: `foundations`, `acme`, `acme-data`. Names
 flowchart LR
   Acme[acme pods]
   Hub[document-hub]
+  Rbac[rbac]
   Worker[harness worker]
   MCP[mcp in acme]
   Data[data]
   AcmeData[acme-data]
+  Identity[identity]
 
-  Acme -->|"8080/4177 to document-hub only"| Hub
+  Acme -->|"8080/4177"| Hub
+  Acme -->|"8080"| Rbac
   Acme --> AcmeData
   Worker -->|"8080"| MCP
   Hub --> Data
+  Rbac --> Data
+  Rbac -->|"8080"| Identity
 ```
 
 ## foundations
@@ -35,10 +40,12 @@ flowchart LR
 | `allow-runtime-from-gateway` | Ingress | runtime TCP 8080 from gateway and from `observability` |
 | `allow-harness-ingress` | Ingress | TCP 8080 from other foundations pods and from `observability` |
 | `allow-litellm-ingress` | Ingress | TCP 4000 from other foundations pods and from `observability` |
+| `allow-rbac-ingress` | Ingress | rbac TCP 8080 from other foundations pods, from `observability`, and from `acme` |
+| `allow-rbac-egress` | Egress | rbac DNS, ClickHouse 8123 and 9000, identity 8080, OTLP 4317 and 4318 |
 | `allow-scrape` | Ingress | TCP 8080 from `observability` to pods labeled `app.kubernetes.io/part-of: knowledge` |
 | `allow-worker-to-mcp` | Egress | worker pods TCP 8080 to namespace `acme` |
 
-This repository has no `document-hub` Deployment. Service `interface` still selects `app.kubernetes.io/name: document-hub`. Client egress to foundations selects those same pods on TCP 8080 and 4177.
+This repository has no `document-hub` Deployment. Service `interface` still selects `app.kubernetes.io/name: document-hub`. Client egress to foundations selects document-hub pods on TCP 8080 and 4177, and rbac pods on TCP 8080.
 
 ## acme
 
@@ -61,10 +68,11 @@ Egress:
 
 - component `bff` or `domain` to TCP 8080
 - foundations pods labeled `app.kubernetes.io/name: document-hub` to TCP 8080 and 4177
+- foundations pods labeled `app.kubernetes.io/name: rbac` to TCP 8080
 - namespace `acme-data` to TCP 8080, 4222, 8123, and 9000
 - namespace `observability` to TCP 4317 and 4318
 
-`acme` has no egress to `data`, LiteLLM, graph, harness internals, S3, or Bedrock.
+`acme` has no egress to `data`, LiteLLM, graph, harness internals, Keycloak, S3, or Bedrock.
 
 ## acme-data
 
@@ -86,7 +94,7 @@ There is no default-deny in `data`. ClickHouse and NATS pods that lack the S3 la
 
 | Policy | Types | Rule |
 | --- | --- | --- |
-| `allow-identity-clients` | Ingress | TCP 8080 from `10.64.0.0/16` and from namespaces `foundations` and `observability` |
+| `allow-identity-clients` | Ingress | TCP 8080 from namespaces `foundations` and `observability` |
 
 There is no default-deny and no egress policy in `identity`. Keycloak talks to `keycloak-db-rw.identity.svc.cluster.local` on 5432 inside the namespace.
 

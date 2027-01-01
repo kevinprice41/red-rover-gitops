@@ -1,9 +1,20 @@
 # codecentric keycloakx. TLS terminates on the public ALB. The environment overlay
 # sets KC_HOSTNAME, the Ingress host, and the certificate and WAF annotations.
 replicas: 1
+image:
+  tag: "26.8.4"
 command:
   - /opt/keycloak/bin/kc.sh
   - start
+  - --import-realm
+extraVolumes: |
+  - name: realm-red-rover
+    configMap:
+      name: realm-red-rover
+extraVolumeMounts: |
+  - name: realm-red-rover
+    mountPath: /opt/keycloak/data/import
+    readOnly: true
 extraEnv: |
   - name: KC_PROXY_HEADERS
     value: xforwarded

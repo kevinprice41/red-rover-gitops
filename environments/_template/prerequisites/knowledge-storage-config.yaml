@@ -13,5 +13,7 @@ data:
   projectionsPrefix: documentation/projections/
   queueUrl: https://sqs.us-east-1.amazonaws.com/REPLACE_ACCOUNT/red-rover-knowledge-<client>-<environment>
   clickhouseHost: clickhouse-data.data.svc.cluster.local
-  issuerUrl: https://auth.REPLACE_WITH_ENVIRONMENT_DOMAIN/realms/red-rover
+  issuerUrl: https://auth.<environmentDomain>/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  rbacUrl: http://rbac.foundations.svc:8080
   embeddingModel: pin-at-release

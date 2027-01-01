@@ -80,7 +80,7 @@ Applies `ClusterSecretStore/environment-secrets` and the ExternalSecrets listed 
 
 ### instances
 
-Applies Ingress classes, ClickHouse, the migrate Job, export and backup CronJobs, knowledge, harness, Keycloak database, dashboards, and rules.
+Applies Ingress classes, ClickHouse, the migrate Job, export and backup CronJobs, knowledge, harness, rbac, Keycloak database, dashboards, and rules.
 
 Health checks on this wave:
 
@@ -89,11 +89,11 @@ Health checks on this wave:
 - Job `clickhouse-migrate` in `data`
 - Deployments `projector`, `semantic-runtime`, and `semantic-gateway` in `foundations`
 
-Harness Deployments, CronJobs, Ingress classes, dashboards, and rules are in the wave. They are not in the health-check list.
+Harness Deployments, the rbac Deployment, CronJobs, Ingress classes, dashboards, and rules are in the wave. They are not in the health-check list.
 
 ### identity
 
-Installs HelmRelease `keycloak` into namespace `identity`, with `valuesFrom` ConfigMap `keycloak-values`.
+Installs HelmRelease `keycloak` into namespace `identity`, with `valuesFrom` ConfigMap `keycloak-values`, and applies ConfigMap `realm-red-rover`.
 
 ### bedrock
 

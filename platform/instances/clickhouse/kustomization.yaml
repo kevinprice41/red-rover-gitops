@@ -19,3 +19,6 @@ configMapGenerator:
       - migrations/008_evals_grants.sql
       - migrations/009_otel_writer_select.sql
       - migrations/010_run_events.sql
+      - migrations/011_rbac.sql
+      - migrations/012_rbac_grants.sql
+      - migrations/013_rbac_seed.sql

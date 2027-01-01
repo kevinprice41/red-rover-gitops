@@ -13,8 +13,8 @@ red-rover-gitops/
 ├── platform/
 │   ├── prerequisites/namespaces.yaml
 │   ├── services/                 fifteen HelmReleases
-│   ├── instances/                raw objects and ClickHouse migrations
-│   ├── identity/keycloak.yaml
+│   ├── instances/                raw objects, rbac, and ClickHouse migrations
+│   ├── identity/                 Keycloak HelmRelease and realm import
 │   ├── bedrock/litellm.yaml
 │   └── private-ca/               cert-manager and issuer, unwired
 ├── charts/                       nineteen wrappers
@@ -119,16 +119,16 @@ environments/acme-primary/
 | --- | --- |
 | `platform/prerequisites/` | `namespaces.yaml` |
 | `platform/services/` | `aws-load-balancer-controller`, `external-dns`, `external-secrets`, `metrics-server`, `keda`, `velero`, `node-exporter`, `monitoring`, `loki`, `tempo`, `collector-gateway`, `collector-agent`, `nats`, `clickhouse-operator`, `cloudnative-pg` |
-| `platform/instances/` | `ingress-classes.yaml`, `clickhouse.yaml`, `clickhouse/` migrate package, `clickhouse-export.yaml`, `clickhouse-backup.yaml`, `knowledge.yaml`, `harness.yaml`, `keycloak-db.yaml`, `dashboards.yaml`, `rules.yaml` |
-| `platform/identity/` | `keycloak.yaml` |
+| `platform/instances/` | `ingress-classes.yaml`, `clickhouse.yaml`, `clickhouse/` migrate package, `clickhouse-export.yaml`, `clickhouse-backup.yaml`, `knowledge.yaml`, `harness.yaml`, `rbac.yaml`, `interface.yaml`, `keycloak-db.yaml`, `dashboards.yaml`, `rules.yaml` |
+| `platform/identity/` | `keycloak.yaml`, `realm-red-rover.yaml` |
 | `platform/bedrock/` | `litellm.yaml` |
 | `platform/private-ca/` | `namespace.yaml` (`cert-manager`), `cert-manager.yaml`, `aws-privateca-issuer.yaml` |
 
-`platform/instances/clickhouse/kustomization.yaml` includes Job `clickhouse-migrate` and generates ConfigMap `clickhouse-migrations` from `migrate.sh` and SQL files `001` through `010`.
+`platform/instances/clickhouse/kustomization.yaml` includes Job `clickhouse-migrate` and generates ConfigMap `clickhouse-migrations` from `migrate.sh` and SQL files `001` through `013`.
 
 ## Charts
 
-Each `charts/<name>/` directory has `Chart.yaml` and `values.yaml`. Chart version is `0.0.0-review`. `appVersion` is `pin-at-release`. Description text says the GitHub Actions release workflow vendors the upstream chart named in `versions.yaml` and rewrites images to the environment ECR.
+Each `charts/<name>/` directory has `Chart.yaml` and `values.yaml`. Chart version is `0.0.0-review`. `appVersion` is `pin-at-release`, except Keycloak `26.8.4`. Description text says the GitHub Actions release workflow vendors the upstream chart named in `versions.yaml` and rewrites images to the environment ECR.
 
 Wrappers present:
 
@@ -136,9 +136,9 @@ Wrappers present:
 
 ## Catalog and CI
 
-`versions.yaml` is kind `ChartCatalog`. Kubernetes is `pin-to-environment-eks-version`. Flux components are `source-controller`, `kustomize-controller`, `helm-controller`, `notification-controller`. Every chart version is `pin-at-release`. Images listed: `red-rover/clickhouse-export` and `red-rover/graph`.
+`versions.yaml` is kind `ChartCatalog`. Kubernetes is `pin-to-environment-eks-version`. Flux components are `source-controller`, `kustomize-controller`, `helm-controller`, `notification-controller`. Keycloak chart version is `26.8.4`. Other chart versions are `pin-at-release`. Images listed: `red-rover/clickhouse-export`, `red-rover/graph`, and `red-rover/rbac`.
 
-`scripts/check-manifests.py` walks the tree, parses every `.yaml` and `.yml` when PyYAML is installed, and rejects a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`. Skip directories: `.git`, `.venv`, `__pycache__`. YAML parse runs only when PyYAML imports.
+`scripts/check-manifests.py` walks the tree, parses every `.yaml` and `.yml` when PyYAML is installed, rejects a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`, and checks the auth contract. Skip directories: `.git`, `.venv`, `__pycache__`. YAML parse runs only when PyYAML imports.
 
 `.github/workflows/pull-request-checks.yaml` runs that script on pull requests and on pushes to `main`.
 

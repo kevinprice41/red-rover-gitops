@@ -121,7 +121,7 @@ A platform change is a pull request on `platform/`, `charts/`, or `versions.yaml
 
 The workflow requests `contents: write` and `id-token: write`. It does not vendor, render, scan, or mirror today. Chart wrappers remain uninstallable until that happens.
 
-Required pull-request checks currently parse YAML and reject a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`.
+Required pull-request checks currently parse YAML, reject a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`, and check the auth contract in `scripts/check-manifests.py`.
 
 ## Product promotion
 

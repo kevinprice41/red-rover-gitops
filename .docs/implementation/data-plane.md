@@ -26,6 +26,7 @@ flowchart TB
 | ClickHouse | Operator plus installation `data`, one shard, one replica, 100Gi, native `BACKUP` disk `s3_backup` |
 | Knowledge | Three Deployments in `foundations`. See [knowledge.md](knowledge.md) |
 | Harness | Six Deployments in `foundations`. See [harness.md](harness.md) |
+| RBAC | One Deployment in `foundations`. See [identity.md](identity.md) |
 
 NATS comment: products create streams. A three-node cluster waits on a third Availability Zone.
 
@@ -70,6 +71,8 @@ Passwords come from Secret `clickhouse-users`. Every user allows networks `0.0.0
 | `agents_reader` | readonly | harness control |
 | `evals_writer` | default | eval |
 | `evals_reader` | readonly | named in the installation. No Deployment in this repository currently mounts it |
+| `rbac_writer` | default | rbac |
+| `rbac_reader` | readonly | named in the installation. No Deployment in this repository currently mounts it |
 | `backup` | default | backup and restore rehearsal CronJobs |
 | `schema_migrator` | access management `1` | migrate Job only |
 
@@ -98,6 +101,9 @@ Applied files are append-only. A later schema change is a new numbered file.
 | `008_evals_grants.sql` | `evals_writer` write on `evals.*`. `evals_reader` SELECT |
 | `009_otel_writer_select.sql` | `audit_writer` SELECT on `audit.*`. `telemetry_writer` SELECT on `telemetry.*`. Comment: collector `create_schema` reads lookup tables such as `otel_traces_trace_id_ts` |
 | `010_run_events.sql` | `agents.run_events` TTL 90 days |
+| `011_rbac.sql` | Database `rbac` and tables `users`, `groups`, `roles`, `group_grants`, `group_denies`, `user_groups`, `user_roles`, `user_grants`, `user_denies` |
+| `012_rbac_grants.sql` | `rbac_writer` write on `rbac.*`. `rbac_reader` SELECT |
+| `013_rbac_seed.sql` | Roles `ROL-reader`, `ROL-author`, `ROL-runner`, `ROL-operator`. Groups `GRP-product-a-discovery`, `GRP-product-a-architecture`, `GRP-foundation-operator`, `GRP-product-a-runner`. Group grants for those groups. No `rbac.users` rows |
 
 ### Grants from `004_grants.sql`
 
@@ -113,7 +119,14 @@ Applied files are append-only. A later schema change is a new numbered file.
 | `knowledge_reader` | SELECT on `loom.*`, `loom_telemetry.*`, and `knowledge.*` |
 | `backup` | BACKUP on `*.*`. CREATE DATABASE, DROP DATABASE, SELECT, INSERT on `audit_restore.*` |
 
-Knowledge and harness processes do not create schema on startup.
+### Grants from `012_rbac_grants.sql`
+
+| Grantee | Grant |
+| --- | --- |
+| `rbac_writer` | CREATE DATABASE, CREATE TABLE, INSERT, SELECT, ALTER DELETE on `rbac.*` |
+| `rbac_reader` | SELECT on `rbac.*` |
+
+Knowledge, harness, and rbac processes do not create schema on startup.
 
 ## Export
 
@@ -131,7 +144,7 @@ Comment: analyst Parquet. Database restore uses native BACKUP, not these files.
 
 ## Backup and restore rehearsal
 
-CronJob `clickhouse-backup` schedule `30 5 * * *`. User `backup`. It lists existing databases among `audit`, `telemetry`, `product`, `loom`, `loom_telemetry`, `knowledge`, `agents`, and `evals`. If none exist, it exits 0. Otherwise it issues `BACKUP DATABASE ... TO Disk('s3_backup', '<today UTC>/')`.
+CronJob `clickhouse-backup` schedule `30 5 * * *`. User `backup`. It lists existing databases among `audit`, `telemetry`, `product`, `loom`, `loom_telemetry`, `knowledge`, `agents`, `evals`, and `rbac`. If none exist, it exits 0. Otherwise it issues `BACKUP DATABASE ... TO Disk('s3_backup', '<today UTC>/')`.
 
 CronJob `clickhouse-restore-rehearsal` schedule `0 9 1 * *`. It drops `audit_restore` if present, restores yesterday’s `audit` as `audit_restore` from disk `s3_backup`, counts `audit_restore.otel_logs`, and drops `audit_restore`. Live `audit`, `telemetry`, and `product` stay in place.
 

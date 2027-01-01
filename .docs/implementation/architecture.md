@@ -108,6 +108,7 @@ flowchart TB
     Rt[semantic-runtime]
     KGw[semantic-gateway]
     Harness[harness processes]
+    Rbac[rbac]
     LLM[LiteLLM]
     Iface[interface]
   end
@@ -122,8 +123,11 @@ flowchart TB
   Iface --> Hub[document-hub]
   Harness --> KGw
   Harness --> LLM
+  Harness --> Rbac
   KGw --> Rt
+  KGw --> Rbac
   Hub --> Proj
+  Acme --> Rbac
   Gw --> Loki
   Gw --> Tempo
   Gw --> CH
@@ -132,7 +136,7 @@ flowchart TB
 
 CloudFormation already created the private cluster and the AWS foundations. Flux installs the controller Deployments and every platform workload on top of that.
 
-Knowledge, harness, and LiteLLM run in namespace `foundations`. Client workloads run in `acme`. There is no ScaledObject in `platform/`. The storefront example includes a ScaledObject shape that is not applied.
+Knowledge, harness, rbac, and LiteLLM run in namespace `foundations`. Client workloads run in `acme`. Client namespace `acme` can reach `document-hub` and `rbac`. There is no ScaledObject in `platform/`. The storefront example includes a ScaledObject shape that is not applied.
 
 ## Node placement
 
@@ -150,7 +154,7 @@ This repository selects:
 | Selector | Used by |
 | --- | --- |
 | `workload: system` | Flux controllers via `system-node-patch.yaml`. Chart values for load balancer controller, external-dns, external-secrets, metrics-server, KEDA, Velero, kube-state-metrics, collector-gateway, ClickHouse operator, CloudNativePG, cert-manager, aws-privateca-issuer |
-| `workload: app` | Prometheus, Alertmanager, Grafana, Loki, Tempo, NATS, ClickHouse, ClickHouse migrate/export/backup, Keycloak, Keycloak database, LiteLLM, knowledge Deployments, harness Deployments |
+| `workload: app` | Prometheus, Alertmanager, Grafana, Loki, Tempo, NATS, ClickHouse, ClickHouse migrate/export/backup, Keycloak, Keycloak database, LiteLLM, knowledge Deployments, harness Deployments, rbac Deployment |
 
 No manifest in this repository selects `workload: data` or `workload: admin`. ClickHouse, NATS, knowledge, and harness select `workload: app`, which is the label on the CloudFormation `workload` node group. Platform EKS documentation describes the `data` node group as the place for ClickHouse and the graph runtime. The GitOps manifests do not select that label.
 
@@ -184,7 +188,7 @@ Product NetworkPolicy still allows application pods DNS, Pod Identity `169.254.1
 
 Chart values in this repository are the first profile:
 
-- one replica for Prometheus, Alertmanager, Grafana, Loki, Tempo, collector-gateway, Keycloak, LiteLLM, knowledge, and harness
+- one replica for Prometheus, Alertmanager, Grafana, Loki, Tempo, collector-gateway, Keycloak, LiteLLM, knowledge, harness, and rbac
 - Prometheus retained on a 50Gi volume for 15 days or 45GB
 - Loki monolithic, Tempo single-binary
 - NATS as a single JetStream node
