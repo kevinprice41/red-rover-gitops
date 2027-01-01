@@ -103,13 +103,13 @@ Namespace `foundations` default-denies Ingress and Egress.
 
 `allow-s3` allows TCP 443 to `0.0.0.0/0` on pods labeled `red-rover.io/aws-api: s3`.
 
-`allow-gateway-ingress` admits TCP 8080 from other foundations pods and from `observability`, and allows the gateway to call the runtime and Keycloak on 8080.
+`allow-gateway-ingress` admits TCP 8080 from `acme`, from other foundations pods, and from `observability`, and allows the gateway to call the runtime and Keycloak on 8080.
 
 `allow-runtime-from-gateway` admits TCP 8080 from the gateway and from `observability`.
 
 `allow-scrape` admits TCP 8080 from `observability` to pods labeled `app.kubernetes.io/part-of: knowledge`.
 
-Projector has no dedicated Ingress policy. Client namespace `acme` reaches foundations through `document-hub` and `rbac`. The storefront example sets `knowledgeGateway: http://interface.foundations.svc:8080`. Harness control, worker, and eval set `GATEWAY_URL` to `http://semantic-gateway.foundations.svc:8080`. Gateway `RBAC_URL` is `http://rbac.foundations.svc:8080`.
+Projector has no dedicated Ingress policy. Client namespace `acme` reaches document-hub, semantic-gateway, harness control, and rbac. The storefront example sets `knowledgeGateway: http://semantic-gateway.foundations.svc:8080`. Harness control, worker, and eval set `GATEWAY_URL` to `http://semantic-gateway.foundations.svc:8080`. Gateway `RBAC_URL` is `http://rbac.foundations.svc:8080`.
 
 ## Versions
 

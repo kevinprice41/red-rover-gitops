@@ -1,47 +1,227 @@
-# Bucket name comes from the environment ConfigMap. The ServiceAccount name matches
-# the existing Velero Pod Identity association.
-serviceAccount:
-  server:
-    create: true
-    name: velero
-snapshotsEnabled: true
-deployNodeAgent: true
-nodeAgent:
-  tolerations:
-    - operator: Exists
-configuration:
-  backupStorageLocation:
-    - name: default
-      provider: aws
-      bucket: REPLACE_WITH_BACKUP_BUCKET
-      default: true
-      config:
-        region: us-east-1
-        prefix: velero
-  volumeSnapshotLocation:
-    - name: default
-      provider: aws
-      config:
-        region: us-east-1
-schedules:
-  cluster-metadata:
-    disabled: false
-    schedule: "0 7 * * *"
-    template:
-      ttl: 720h
-      snapshotVolumes: true
+namespace:
+  labels: {}
+image:
+  repository: docker.io/velero/velero
+  tag: v1.18.2
+  pullPolicy: IfNotPresent
+  imagePullSecrets: []
+nameOverride: ''
+fullnameOverride: ''
+annotations: {}
+secretAnnotations: {}
+labels: {}
+podAnnotations: {}
+podLabels: {}
 resources:
   requests:
     cpu: 50m
     memory: 128Mi
+resizePolicy: []
+hostAliases: []
+upgradeJobResources: {}
+upgradeCRDsJob:
+  extraVolumes: []
+  extraVolumeMounts: []
+  extraEnvVars: []
+  automountServiceAccountToken: true
+dnsPolicy: ClusterFirst
+initContainers:
+- name: velero-plugin-for-aws
+  image: velero/velero-plugin-for-aws:pin-at-release
+  volumeMounts:
+  - mountPath: /target
+    name: plugins
+podSecurityContext: {}
+containerSecurityContext: {}
+lifecycle: {}
+priorityClassName: ''
+runtimeClassName: ''
+terminationGracePeriodSeconds: 3600
+livenessProbe:
+  httpGet:
+    path: /metrics
+    port: http-monitoring
+    scheme: HTTP
+  initialDelaySeconds: 10
+  periodSeconds: 30
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 5
+readinessProbe:
+  httpGet:
+    path: /metrics
+    port: http-monitoring
+    scheme: HTTP
+  initialDelaySeconds: 10
+  periodSeconds: 30
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 5
+tolerations: []
+affinity: {}
 nodeSelector:
   workload: system
-initContainers:
-  - name: velero-plugin-for-aws
-    image: velero/velero-plugin-for-aws:pin-at-release
-    volumeMounts:
-      - mountPath: /target
-        name: plugins
+dnsConfig: {}
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+  maxUnavailable: ''
+  annotations: {}
+  labels: {}
+extraVolumes: []
+extraVolumeMounts: []
+extraObjects: []
+metrics:
+  enabled: true
+  scrapeInterval: 30s
+  scrapeTimeout: 10s
+  service:
+    annotations: {}
+    type: ClusterIP
+    labels: {}
+    nodePort: null
+    externalTrafficPolicy: ''
+    internalTrafficPolicy: ''
+    ipFamilyPolicy: ''
+    ipFamilies: []
+  podAnnotations:
+    prometheus.io/scrape: 'true'
+    prometheus.io/port: '8085'
+    prometheus.io/path: /metrics
+  serviceMonitor:
+    autodetect: true
+    enabled: false
+    annotations: {}
+    additionalLabels: {}
+  nodeAgentPodMonitor:
+    autodetect: true
+    enabled: false
+    annotations: {}
+    additionalLabels: {}
+  prometheusRule:
+    autodetect: true
+    enabled: false
+    additionalLabels: {}
+    spec: []
 kubectl:
+  image:
+    repository: registry.k8s.io/kubectl
+  containerSecurityContext: {}
+  resources: {}
+  annotations: {}
+  labels: {}
+  extraVolumes: []
+  extraVolumeMounts: []
   nodeSelector:
     workload: system
+upgradeCRDs: true
+cleanUpCRDs: false
+configuration:
+  backupStorageLocation:
+  - name: default
+    provider: aws
+    bucket: REPLACE_WITH_BACKUP_BUCKET
+    default: true
+    config:
+      region: us-east-1
+      prefix: velero
+  volumeSnapshotLocation:
+  - name: default
+    provider: aws
+    config:
+      region: us-east-1
+  uploaderType: null
+  backupSyncPeriod: null
+  fsBackupTimeout: null
+  clientBurst: null
+  clientPageSize: null
+  clientQPS: null
+  defaultBackupStorageLocation: null
+  defaultItemOperationTimeout: null
+  defaultBackupTTL: null
+  defaultVolumeSnapshotLocations: null
+  disableControllers: null
+  disableInformerCache: false
+  garbageCollectionFrequency: null
+  itemBlockWorkerCount: null
+  logFormat: null
+  logLevel: null
+  metricsAddress: null
+  pluginDir: null
+  profilerAddress: null
+  restoreOnlyMode: null
+  restoreResourcePriorities: null
+  storeValidationFrequency: null
+  terminatingResourceTimeout: null
+  defaultSnapshotMoveData: null
+  features: null
+  dataMoverPrepareTimeout: null
+  repositoryMaintenanceJob:
+    repositoryConfigData:
+      name: velero-repo-maintenance
+      global:
+        keepLatestMaintenanceJobs: 3
+      repositories: {}
+  namespace: null
+  extraArgs: []
+  extraEnvVars: []
+  defaultVolumesToFsBackup: null
+  defaultRepoMaintainFrequency: null
+rbac:
+  create: true
+  clusterAdministrator: true
+  clusterAdministratorName: cluster-admin
+serviceAccount:
+  server:
+    create: true
+    name: velero
+    annotations: null
+    labels: null
+    imagePullSecrets: []
+    automountServiceAccountToken: true
+credentials:
+  useSecret: true
+  name: null
+  existingSecret: null
+  secretContents: {}
+  extraEnvVars: {}
+  extraSecretRef: ''
+backupsEnabled: true
+snapshotsEnabled: true
+deployNodeAgent: true
+nodeAgent:
+  disableHostPath: false
+  podVolumePath: /var/lib/kubelet/pods
+  pluginVolumePath: /var/lib/kubelet/plugins
+  priorityClassName: ''
+  runtimeClassName: ''
+  resources: {}
+  resizePolicy: []
+  tolerations:
+  - operator: Exists
+  annotations: {}
+  labels: {}
+  podLabels: {}
+  useScratchEmptyDir: true
+  extraVolumes: []
+  extraVolumeMounts: []
+  extraEnvVars: []
+  extraArgs: []
+  dnsPolicy: ClusterFirst
+  hostAliases: []
+  podSecurityContext:
+    runAsUser: 0
+  containerSecurityContext: {}
+  lifecycle: {}
+  nodeSelector: {}
+  affinity: {}
+  dnsConfig: {}
+  updateStrategy: {}
+schedules:
+  cluster-metadata:
+    disabled: false
+    schedule: 0 7 * * *
+    template:
+      ttl: 720h
+      snapshotVolumes: true
+configMaps: {}

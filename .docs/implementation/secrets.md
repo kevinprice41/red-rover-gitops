@@ -30,6 +30,7 @@ Source: `environments/acme-primary/secrets/external-secrets.yaml`. Refresh inter
 | `clickhouse-users` | `data` | `/red-rover/acme/primary/data/clickhouse-users` | extract all keys |
 | `clickhouse-users` | `observability` | same | extract all keys |
 | `clickhouse-users` | `foundations` | same | extract all keys |
+| `foundation-admin` | `foundations` | `/red-rover/acme/primary/identity/foundation-admin` | `client_secret` |
 | `litellm` | `foundations` | `/red-rover/acme/primary/inference/litellm` | `master-key` |
 
 `clickhouse-users` is copied into three namespaces because ClickHouse, Grafana, the collector gateway, knowledge, harness, and rbac each mount the local Secret. Remote keys include `rbac_writer` and `rbac_reader`. Foundations pods read `rbac_writer`.

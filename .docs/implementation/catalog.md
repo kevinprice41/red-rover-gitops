@@ -1,6 +1,6 @@
 # Catalog
 
-Releases and instance objects in the review profile. Chart repositories are in [`versions.yaml`](../../versions.yaml). Each `charts/<name>/` directory is a wrapper plus values.
+Releases and instance objects in the review profile. Chart repositories are in [`versions.yaml`](../../versions.yaml). Each `charts/<name>/` directory is a vendored upstream chart plus Red Rover values.
 
 Node placement in chart values uses `workload: system` or `workload: app`.
 
@@ -39,7 +39,7 @@ Every platform HelmRelease:
 | `cert-manager` | `charts/cert-manager` | `cert-manager` | 10m | no | none | wave unwired |
 | `aws-privateca-issuer` | `charts/aws-privateca-issuer` | `cert-manager` | 10m | yes | `cert-manager` | wave unwired |
 
-`versions.yaml` names the upstream chart for each of these. Chart versions are `pin-at-release`, except Keycloak `26.8.4`. Flux version is `pin-at-release`. Image entries are `clickhouse-export`, `graph`, and `rbac`.
+`versions.yaml` names the upstream chart and version for each of these. Application images stay `pin-at-release`. Image entries are `clickhouse-export`, `graph`, `rbac`, `foundation`, `document-hub`, and `harness`.
 
 ## Chart values that matter
 
@@ -76,8 +76,8 @@ Every platform HelmRelease:
 | `clickhouse-backup.yaml` | `data` | CronJobs `clickhouse-backup` and `clickhouse-restore-rehearsal` |
 | `knowledge.yaml` | `foundations` and `acme` | Three ServiceAccounts, three Deployments, three Services, PodMonitor, Role and RoleBinding `knowledge-runtime-observe` |
 | `harness.yaml` | `foundations` | Six ServiceAccounts, six Deployments, six Services, PodMonitor |
+| `hub.yaml` | `foundations` | ServiceAccount, ConfigMap, Deployment, and Service `document-hub` on port 4177 |
 | `rbac.yaml` | `foundations` | ServiceAccount, ConfigMap, Deployment, and Service `rbac` |
-| `interface.yaml` | `foundations` | Service `interface` selecting `document-hub` |
 | `keycloak-db.yaml` | `identity` | CloudNativePG Cluster `keycloak-db` |
 | `dashboards.yaml` | `observability` | ConfigMaps `dashboard-offer-request` and `dashboard-audit` |
 | `rules.yaml` | `observability` | PrometheusRule `platform` |
@@ -87,7 +87,14 @@ Identity wave objects:
 | Manifest | Namespace | Creates |
 | --- | --- | --- |
 | `platform/identity/keycloak.yaml` | `flux-system` | HelmRelease `keycloak` targeting `identity` |
-| `platform/identity/realm-red-rover.yaml` | `identity` | ConfigMap `realm-red-rover` with realm `red-rover`, clients `document-hub`, `semantic-gateway`, `agent-harness`, `rbac`, and `grafana`, Grafana groups, and `"users": []` |
+| `platform/identity/keycloak-service.yaml` | `identity` | Service `keycloak` on 8080 so DNS stays `keycloak.identity.svc` |
+| `platform/identity/realm-red-rover.yaml` | `identity` | ConfigMap `realm-red-rover` with realm `red-rover`, clients `document-hub`, `semantic-gateway`, `agent-harness`, `rbac`, `foundation`, `foundation-admin`, and `grafana`, Grafana groups, and `"users": []` |
+
+Foundation wave objects:
+
+| Manifest | Namespace | Creates |
+| --- | --- | --- |
+| `platform/foundation/foundation.yaml` | `foundations` | Foundation admin Deployment, Service, and internal Ingress |
 
 ## Namespaces
 
@@ -121,7 +128,7 @@ The storefront example includes:
 - ExternalSecret reading `/red-rover/acme/primary/apps/storefront`
 - HelmRelease pointing at `./environments/acme-primary/products/storefront/chart`, which is not in the tree
 - Image repository `123456789012.dkr.ecr.us-east-1.amazonaws.com/red-rover/acme/primary/app` and digest `sha256:replace-with-published-digest`
-- Values `otlpEndpoint: http://collector-gateway.observability.svc:4317` and `knowledgeGateway: http://interface.foundations.svc:8080`
+- Values `otlpEndpoint: http://collector-gateway.observability.svc:4317` and `knowledgeGateway: http://semantic-gateway.foundations.svc:8080`
 - Contract file with Service `storefront` labeled `red-rover.io/component: domain`, ServiceMonitor on `/metrics`, and ScaledObject `storefront-consumer` in namespace `acme` using NATS JetStream trigger, stream `storefront`, consumer `projection`, lag 10, activation lag 1, replicas 0 to 5
 
 A product chart is not vendored in the current tree. Flux would read it from `GitRepository/gitops` after a promotion writes that path.

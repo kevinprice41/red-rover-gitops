@@ -3,7 +3,7 @@
 # and with the workload subnet CIDRs on Grafana, before promotion.
 # AWS API egress to S3 stays on pods labeled red-rover.io/aws-api=s3.
 # The route table has no NAT, so that wide 443 rule still cannot reach the internet.
-# Client namespace <clientId> reaches foundations through document-hub and rbac.
+# Client namespace <clientId> reaches document-hub, semantic-gateway, harness control, and rbac.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -121,8 +121,6 @@ spec:
       ports:
         - protocol: TCP
           port: 4177
-        - protocol: TCP
-          port: 8080
     - from:
         - podSelector: {}
       ports:
@@ -162,6 +160,13 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: observability
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: <clientId>
       ports:
         - protocol: TCP
           port: 8080
@@ -470,8 +475,6 @@ spec:
               app.kubernetes.io/name: document-hub
       ports:
         - protocol: TCP
-          port: 8080
-        - protocol: TCP
           port: 4177
     - to:
         - namespaceSelector:
@@ -480,6 +483,27 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: rbac
+      ports:
+        - protocol: TCP
+          port: 8080
+
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: foundations
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: semantic-gateway
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: foundations
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: harness
       ports:
         - protocol: TCP
           port: 8080
@@ -760,3 +784,63 @@ spec:
       ports:
         - protocol: TCP
           port: 3000
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-harness-control-ingress
+  namespace: foundations
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: harness
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: <clientId>
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+      ports:
+        - protocol: TCP
+          port: 8080
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-foundation-ingress
+  namespace: foundations
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: foundation
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.64.0.0/16
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+      ports:
+        - protocol: TCP
+          port: 8080

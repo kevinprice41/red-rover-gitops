@@ -133,6 +133,34 @@ spec:
   prune: false
   wait: true
   timeout: 20m
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: StatefulSet
+      name: keycloak
+      namespace: identity
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: foundation
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/foundation
+  sourceRef:
+    kind: GitRepository
+    name: gitops
+  serviceAccountName: platform-helm
+  dependsOn:
+    - name: identity
+  prune: false
+  wait: true
+  timeout: 15m
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: foundation
+      namespace: foundations
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -166,6 +194,7 @@ spec:
   serviceAccountName: platform-helm
   dependsOn:
     - name: identity
+    - name: foundation
     - name: services
   prune: true
   wait: true

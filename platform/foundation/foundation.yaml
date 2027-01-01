@@ -1,0 +1,171 @@
+# Foundation admin UI. Starts after Keycloak is Ready. Secret foundation-admin is created by hand after setup.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: foundation
+  namespace: foundations
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: foundation
+  namespace: foundations
+data:
+  clientId: acme
+  environmentId: acme-primary
+  issuerUrl: https://auth.primary.acme.platform.example/realms/red-rover
+  publicIssuerUrl: https://auth.primary.acme.platform.example/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  rbacUrl: http://rbac.foundations.svc:8080
+  keycloakAdminUrl: http://keycloak.identity.svc:8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: foundation
+  namespace: foundations
+  labels:
+    app.kubernetes.io/name: foundation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: foundation
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: foundation
+        app.kubernetes.io/part-of: foundation
+        red-rover.io/component: foundation-admin
+    spec:
+      serviceAccountName: foundation
+      automountServiceAccountToken: false
+      nodeSelector:
+        workload: app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: foundation
+          image: red-rover/foundation:pin-at-release
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: clientId
+            - name: ENVIRONMENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: environmentId
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: issuerUrl
+            - name: PUBLIC_ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: publicIssuerUrl
+            - name: JWKS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: jwksUrl
+            - name: TOKEN_AUDIENCE
+              value: foundation
+            - name: RBAC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: rbacUrl
+            - name: KEYCLOAK_ADMIN_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: keycloakAdminUrl
+            - name: KEYCLOAK_REALM
+              value: red-rover
+            - name: KEYCLOAK_ADMIN_CLIENT_ID
+              value: foundation-admin
+            - name: KEYCLOAK_ADMIN_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: foundation-admin
+                  key: client_secret
+                  optional: true
+            - name: WEB_ROOT
+              value: /app/web
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: foundation
+  namespace: foundations
+spec:
+  selector:
+    app.kubernetes.io/name: foundation
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: foundation
+  namespace: foundations
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: red-rover-internal
+    alb.ingress.kubernetes.io/certificate-arn: REPLACE_WITH_FOUNDATION_CERTIFICATE_ARN
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+spec:
+  ingressClassName: alb-internal
+  rules:
+    - host: foundation.internal.primary.acme.platform.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: foundation
+                port:
+                  number: 8080

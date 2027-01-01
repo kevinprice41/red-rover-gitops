@@ -50,9 +50,9 @@ Secret `keycloak-db` is projected from `/red-rover/acme/primary/identity/keycloa
 
 ## Keycloak
 
-HelmRelease `keycloak` is in the `identity` wave and depends on `instances`. Target namespace `identity`. Timeout 15m. Values come from ConfigMap `keycloak-values`.
+HelmRelease `keycloak` is in the `identity` wave and depends on `instances`. Target namespace `identity`. Timeout 15m. Values come from ConfigMap `keycloak-values`. Service `keycloak` in `platform/identity/keycloak-service.yaml` keeps cluster DNS `keycloak.identity.svc:8080`. The chart Service name is `keycloak-http`.
 
-`versions.yaml` pins chart `keycloakx` at `26.8.4`. Chart `charts/keycloak/Chart.yaml` sets `appVersion: 26.8.4`. Chart values set image tag `"26.8.4"`.
+`versions.yaml` pins chart `keycloakx` at `7.4.1`. Chart `charts/keycloak/Chart.yaml` sets `version: 7.4.1` and `appVersion: 26.8.3`. Chart values set image tag `26.8.4`. Chart default `http.relativePath` is `/auth`. The tenant overlay does not change that path. Issuer URLs in this overlay are `https://auth.primary.acme.platform.example/realms/red-rover`.
 
 Chart `charts/keycloak/values.yaml`:
 
@@ -108,9 +108,11 @@ Clients:
 | `semantic-gateway` | true | true | true | `*` |
 | `agent-harness` | true | true | true | `*` |
 | `rbac` | true | true | true | `*` |
+| `foundation` | true | true | true | `*` |
+| `foundation-admin` | false | false | false | none. Service accounts enabled |
 | `grafana` | false | true | false | `https://grafana.internal.primary.acme.platform.example/*` |
 
-Each client maps user attribute `environment` to claim `environment` on the ID token, access token, and userinfo. Each public client also maps its own audience and audience `rbac` onto the access token. Grafana maps audience `grafana`. Public clients set PKCE method `S256`.
+Each public client maps user attribute `environment` to claim `environment` on the ID token, access token, and userinfo. `document-hub`, `semantic-gateway`, `agent-harness`, and `rbac` also map their own audience and audience `rbac`. Client `foundation` maps audiences `foundation` and `rbac`. Grafana maps audience `grafana`. Public clients set PKCE method `S256`. `foundation-admin` is confidential, has service accounts enabled, and has no redirect URIs. Its service-account roles are assigned by hand after setup. See [foundation.md](foundation.md).
 
 NetworkPolicy `allow-identity-clients` admits TCP 8080 from namespaces `foundations` and `observability`.
 

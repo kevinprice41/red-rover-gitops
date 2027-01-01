@@ -1,0 +1,15 @@
+# Contract DNS name used by JWKS_URL and KEYCLOAK_ADMIN_URL.
+# The keycloakx chart publishes keycloak-http; this Service keeps the cluster name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: identity
+spec:
+  selector:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: keycloak
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

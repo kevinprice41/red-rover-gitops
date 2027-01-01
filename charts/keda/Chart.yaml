@@ -1,6 +1,17 @@
 apiVersion: v2
+appVersion: 2.21.2
+description: Event-based autoscaler for workloads on Kubernetes
+home: https://github.com/kedacore/keda
+icon: https://raw.githubusercontent.com/kedacore/keda/main/images/keda-logo-500x500-white.png
+kubeVersion: '>=v1.23.0-0'
+maintainers:
+- email: jorge_turrado@hotmail.es
+  name: Jorge Turrado
+- email: zbynek@kedify.io
+  name: Zbynek Roubalik
+- email: jan@kedify.io
+  name: Jan Wozniak
 name: keda
-description: Review wrapper. The GitHub Actions release workflow vendors the upstream chart named in versions.yaml and rewrites images to the environment ECR.
-type: application
-version: 0.0.0-review
-appVersion: pin-at-release
+sources:
+- https://github.com/kedacore/keda
+version: 2.21.2

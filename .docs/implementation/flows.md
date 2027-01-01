@@ -58,7 +58,7 @@ flux get kustomizations -n flux-system
 flux get helmreleases -n flux-system
 ```
 
-Stop when a HelmRelease stays failed because a values ConfigMap is missing, `source-controller` cannot reach GitHub, a chart wrapper has no templates, or image pulls fail.
+Stop when a HelmRelease stays failed because a values ConfigMap is missing, `source-controller` cannot reach GitHub, a vendored chart is missing, or image pulls fail.
 
 ## Add an environment
 
@@ -69,7 +69,7 @@ cp -R environments/_template environments/<client>-<environment>
 
 Replace `<client>`, `<environment>`, `<environmentDomain>`, and `REPLACE_*` values. Point `clusters/<client>-<environment>/flux-system/kustomizations.yaml` at the new environment path. Set the GitHub status Provider address if needed. Add a `CODEOWNERS` line for `environments/<client>-<environment>/products/`.
 
-`acme-primary` currently includes the `identity` and `bedrock` waves. Add `private-ca` only when that wave should reconcile. Do not copy platform charts into the environment directory. Do not put secret values in Git. Do not point two clusters at the same environment overlay.
+`acme-primary` currently includes the `identity`, `foundation`, and `bedrock` waves. Add `private-ca` only when that wave should reconcile. Do not copy platform charts into the environment directory. Do not put secret values in Git. Do not point two clusters at the same environment overlay.
 
 ## Reconcile a change
 
@@ -119,7 +119,7 @@ A platform change is a pull request on `platform/`, `charts/`, or `versions.yaml
 6. Generate the `platform-helm` ClusterRole from the rendered objects
 7. Publish the immutable tag
 
-The workflow requests `contents: write` and `id-token: write`. It does not vendor, render, scan, or mirror today. Chart wrappers remain uninstallable until that happens.
+The workflow requests `contents: write` and `id-token: write`. It does not vendor, render, scan, or mirror today. Charts in the working tree are already vendored. Application images stay `pin-at-release` until promotion fills them.
 
 Required pull-request checks currently parse YAML, reject a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`, and check the auth contract in `scripts/check-manifests.py`.
 

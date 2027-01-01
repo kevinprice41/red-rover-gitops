@@ -56,6 +56,6 @@ spec:
     serviceAccountName: storefront
     existingSecret: storefront
     otlpEndpoint: http://collector-gateway.observability.svc:4317
-    knowledgeGateway: http://interface.foundations.svc:8080
+    knowledgeGateway: http://semantic-gateway.foundations.svc:8080
   driftDetection:
     mode: enabled

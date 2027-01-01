@@ -1,51 +1,220 @@
-# Grafana Tempo single-binary. The bucket comes from the environment ConfigMap.
-# Applications export to the collector gateway, which is the only client of this receiver.
+global:
+  commonLabels: {}
+  imageRegistry: null
+nameOverride: ''
 fullnameOverride: tempo
+replicas: 1
+labels: {}
+annotations: {}
 tempo:
-  retention: 168h
+  registry: docker.io
+  repository: grafana/tempo
+  tag: ''
+  pullPolicy: IfNotPresent
+  updateStrategy: RollingUpdate
+  resources: {}
+  streamOverHttpEnabled: false
+  multitenancyEnabled: false
   reportingEnabled: false
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: http://monitoring-prometheus.observability.svc.cluster.local:9090/api/v1/write
+    processor: {}
+    registry: {}
+    storage:
+      path: /var/tempo/generator
+      remote_write: []
+  liveStore: {}
+  backendScheduler: {}
+  backendWorker:
+    backend_scheduler_addr: 127.0.0.1:9095
+  querier:
+    frontend_worker:
+      frontend_address: 127.0.0.1:9095
+  queryFrontend: {}
+  retention: 168h
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+        - service-graphs
+        - span-metrics
+    per_tenant_override_config: /conf/overrides.yaml
+  per_tenant_overrides: {}
+  server:
+    http_listen_port: 3200
+  livenessProbe:
+    httpGet:
+      path: /ready
+      port: 3200
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+    successThreshold: 1
+  readinessProbe:
+    httpGet:
+      path: /ready
+      port: 3200
+    initialDelaySeconds: 20
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+    successThreshold: 1
+  storage:
+    trace:
+      backend: s3
+      local:
+        path: /var/tempo/traces
+      wal:
+        path: /var/tempo/wal
+      s3:
+        bucket: REPLACE_WITH_TELEMETRY_BUCKET
+        endpoint: s3.us-east-1.amazonaws.com
+        region: us-east-1
   receivers:
+    jaeger:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:14250
+        thrift_binary:
+          endpoint: 0.0.0.0:6832
+        thrift_compact:
+          endpoint: 0.0.0.0:6831
+        thrift_http:
+          endpoint: 0.0.0.0:14268
     otlp:
       protocols:
         grpc:
           endpoint: 0.0.0.0:4317
         http:
           endpoint: 0.0.0.0:4318
-  backendWorker:
-    backend_scheduler_addr: 127.0.0.1:9095
-  querier:
-    frontend_worker:
-      frontend_address: 127.0.0.1:9095
-  metricsGenerator:
-    enabled: true
-    remoteWriteUrl: http://monitoring-prometheus.observability.svc.cluster.local:9090/api/v1/write
-    storage:
-      path: /var/tempo/generator
-  overrides:
-    defaults:
-      metrics_generator:
-        processors:
-          - service-graphs
-          - span-metrics
-  storage:
-    trace:
-      backend: s3
-      s3:
-        bucket: REPLACE_WITH_TELEMETRY_BUCKET
-        endpoint: s3.us-east-1.amazonaws.com
-        region: us-east-1
+  securityContext: {}
+  extraArgs: {}
+  extraEnv: []
+  extraEnvFrom: []
+  extraVolumeMounts: []
+config: "stream_over_http_enabled: {{ .Values.tempo.streamOverHttpEnabled }}\nmemberlist:\n\
+  \  cluster_label: \"{{ .Release.Name }}.{{ .Release.Namespace }}\"\nmultitenancy_enabled:\
+  \ {{ .Values.tempo.multitenancyEnabled }}\nusage_report:\n  reporting_enabled: {{\
+  \ .Values.tempo.reportingEnabled }}\n{{- $backendScheduler := dict \"provider\"\
+  \ (dict \"compaction\" (dict \"compaction\" (dict \"block_retention\" .Values.tempo.retention)))\
+  \ }}\n{{- with .Values.tempo.backendScheduler }}\n{{- $backendScheduler = mergeOverwrite\
+  \ $backendScheduler (deepCopy .) }}\n{{- end }}\nbackend_scheduler:\n  {{- toYaml\
+  \ $backendScheduler | nindent 6 }}\n{{- $backendWorker := dict \"compaction\" (deepCopy\
+  \ ($backendScheduler.provider.compaction.compaction | default dict)) }}\n{{- with\
+  \ .Values.tempo.backendWorker }}\n{{- $backendWorker = mergeOverwrite $backendWorker\
+  \ (deepCopy .) }}\n{{- end }}\nbackend_worker:\n  {{- toYaml $backendWorker | nindent\
+  \ 6 }}\ndistributor:\n  receivers:\n    {{- toYaml .Values.tempo.receivers | nindent\
+  \ 8 }}\n{{- with .Values.tempo.liveStore }}\nlive_store:\n  {{- toYaml . | nindent\
+  \ 6 }}\n{{- end }}\nserver:\n  {{- toYaml .Values.tempo.server | nindent 6 }}\n\
+  storage:\n  {{- toYaml .Values.tempo.storage | nindent 6 }}\nquerier:\n  {{- toYaml\
+  \ .Values.tempo.querier | nindent 6 }}\nquery_frontend:\n  {{- toYaml .Values.tempo.queryFrontend\
+  \ | nindent 6 }}\noverrides:\n  {{- toYaml .Values.tempo.overrides | nindent 6 }}\n\
+  \  {{- if .Values.tempo.metricsGenerator.enabled }}\nmetrics_generator:\n  {{- if\
+  \ .Values.tempo.metricsGenerator.processor }}\n  processor:\n    {{- toYaml .Values.tempo.metricsGenerator.processor\
+  \ | nindent 8 }}\n  {{- end }}\n  {{- if .Values.tempo.metricsGenerator.registry\
+  \ }}\n  registry:\n    {{- toYaml .Values.tempo.metricsGenerator.registry | nindent\
+  \ 8 }}\n  {{- end }}\n  storage:\n    path: {{ .Values.tempo.metricsGenerator.storage.path\
+  \ | quote }}\n    {{- if .Values.tempo.metricsGenerator.storage.remote_write }}\n\
+  \    remote_write:\n      {{- toYaml .Values.tempo.metricsGenerator.storage.remote_write\
+  \ | nindent 10 }}\n    {{- else }}\n    remote_write:\n      - url: {{ .Values.tempo.metricsGenerator.remoteWriteUrl\
+  \ }}\n    {{- end }}\n  {{- end }}\n"
+tempoQuery:
+  repository: grafana/tempo-query
+  tag: null
+  pullPolicy: IfNotPresent
+  enabled: false
+  service:
+    port: 16686
+  ingress:
+    enabled: false
+    annotations: {}
+    labels: {}
+    path: /
+    pathType: Prefix
+    hosts:
+    - query.tempo.example.com
+    extraPaths: []
+    tls: []
+  resources: {}
+  extraArgs: {}
+  extraEnv: []
+  extraVolumeMounts: []
+  securityContext: {}
+securityContext:
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  runAsNonRoot: true
 serviceAccount:
   create: true
   name: tempo
-replicas: 1
-nodeSelector:
-  workload: app
-podLabels:
-  red-rover.io/aws-api: s3
+  imagePullSecrets: []
+  annotations: {}
+  labels: {}
+  automountServiceAccountToken: true
+service:
+  type: ClusterIP
+  clusterIP: ''
+  loadBalancerIP: null
+  protocol: TCP
+  annotations: {}
+  labels: {}
+  targetPort: ''
+route:
+  main:
+    enabled: false
+    apiVersion: ''
+    kind: HTTPRoute
+    annotations: {}
+    labels: {}
+    hostnames: []
+    parentRefs: []
+    backendPort: 3200
+    matches:
+    - path:
+        type: PathPrefix
+        value: /
+    timeouts: {}
+    filters: []
+    additionalRules: []
+    httpsRedirect: false
+serviceMonitor:
+  enabled: false
+  interval: ''
+  additionalLabels: {}
+  annotations: {}
 persistence:
   enabled: true
-  storageClassName: red-rover-gp3
+  enableStatefulSetAutoDeletePVC: false
+  accessModes:
+  - ReadWriteOnce
   size: 10Gi
+  storageClassName: red-rover-gp3
+podAnnotations: {}
+podLabels:
+  red-rover.io/aws-api: s3
+extraLabels: {}
+initContainers: []
+extraContainers: []
+extraVolumes: []
+nodeSelector:
+  workload: app
+tolerations: []
+affinity: {}
+priorityClassName: null
+hostAliases: []
+networkPolicy:
+  enabled: false
+  ingress: true
+  allowExternal: true
+  explicitNamespacesSelector: {}
+  egress:
+    enabled: false
+    blockDNSResolution: false
+    ports: []
+    to: []
 resources:
   requests:
     cpu: 100m

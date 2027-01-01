@@ -1,21 +1,262 @@
-# Bedrock gateway. Service account model-gateway matches the Pod Identity
-# association in namespace foundations. Invoke the application inference profile
-# ARNs from the bedrock stack, and send that stack's guardrail ARN and
-# published version on every call.
+# Bedrock gateway. Service account model-gateway matches the Pod Identity association.
+# Environment overlays supply proxy_config and the master key secret.
 replicaCount: 1
+liteadmin:
+  enabled: false
+  existingSecret: ''
+  gatewayUrl: ''
+  model: ''
+  readOnly: false
+  storageSize: 1Gi
+  storageClassName: ''
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+image:
+  repository: ghcr.io/berriai/litellm
+  pullPolicy: IfNotPresent
+  tag: main-latest
+imagePullSecrets: []
+nameOverride: litellm
+fullnameOverride: litellm
 serviceAccount:
   create: true
+  automount: true
+  annotations: {}
   name: model-gateway
-nodeSelector:
-  workload: app
+deploymentAnnotations: {}
+deploymentLabels: {}
+deploymentMinReadySeconds: 0
+podAnnotations: {}
+podLabels: {}
+strategy: {}
+terminationGracePeriodSeconds: 90
+topologySpreadConstraints: []
+podSecurityContext: {}
+securityContext: {}
+environmentSecrets: []
+environmentConfigMaps: []
+service:
+  type: ClusterIP
+  port: 4000
+livenessProbe:
+  path: /health/liveliness
+  initialDelaySeconds: 0
+  periodSeconds: 15
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 5
+readinessProbe:
+  path: /health/readiness
+  initialDelaySeconds: 0
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 3
+startupProbe:
+  path: /health/readiness
+  initialDelaySeconds: 0
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 30
+ingress:
+  enabled: false
+  className: nginx
+  labels: {}
+  annotations: {}
+  hosts:
+  - host: api.example.local
+    paths:
+    - path: /
+      pathType: ImplementationSpecific
+  tls: []
+masterkeySecretName: ''
+masterkeySecretKey: ''
+billingMetrics:
+  enabled: false
+  endpoint: https://telemetry.litellm.ai
+  tokenUrl: https://litellm-prod.auth.us-west-1.amazoncognito.com/oauth2/token
+  secretName: litellm-billing-metrics
+  exportIntervalMs: ''
+proxyConfigMap:
+  create: true
+proxy_config:
+  model_list: []
+  general_settings:
+    master_key: os.environ/PROXY_MASTER_KEY
+metricsServer:
+  enabled: false
+  port: 4001
+collector:
+  enabled: false
+  address: unix:///var/run/litellm/collector.sock
+  bufferSize: 1000
+  onUnavailable: fallback
+  drainTimeoutSeconds: 10
+  command:
+  - python
+  - -m
+  - litellm.proxy.collector
+  resources: {}
+  scaleOnProxyContainerCpu: false
 resources:
   requests:
     cpu: 100m
     memory: 256Mi
-service:
-  type: ClusterIP
-  port: 4000
-# Model ids and the master key secret name come from the environment ConfigMap.
-# Prompts and bearer tokens are not logged.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 60
+  targetRequestsPerSecond: ''
+  targetTokensPerSecond: ''
+keda:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  pollingInterval: 30
+  cooldownPeriod: 300
+  restoreToOriginalReplicaCount: false
+  scaledObject:
+    annotations: {}
+  triggers: []
+  prometheus:
+    serverAddress: ''
+    requestsPerSecond: ''
+    tokensPerSecond: ''
+  behavior: {}
+volumes: []
+volumeMounts: []
+nodeSelector:
+  workload: app
+tolerations: []
+affinity: {}
 db:
+  useExisting: false
+  endpoint: localhost
+  database: litellm
+  url: postgresql://$(DATABASE_USERNAME):$(DATABASE_PASSWORD)@$(DATABASE_HOST)/$(DATABASE_NAME)
+  useIAMAuth: false
+  useAzureEntraAuth: false
+  port: 5432
+  schema: ''
+  username: ''
+  secret:
+    name: postgres
+    usernameKey: username
+    passwordKey: password
+    endpointKey: ''
+    readReplicaUrlKey: ''
+    readReplicaEndpointKey: ''
+  readReplicaUrl: ''
+  connectionPool:
+    enabled: false
+    maxDbConnections: 20
+    maxClientConn: 1000
+  useStackgresOperator: false
   deployStandalone: false
+lifecycle: {}
+postgresql:
+  architecture: standalone
+  image:
+    repository: bitnamilegacy/postgresql
+    tag: 16.2.0-debian-12-r6
+  volumePermissions:
+    image:
+      repository: bitnamilegacy/os-shell
+      tag: 12-debian-12-r16
+  metrics:
+    image:
+      repository: bitnamilegacy/postgres-exporter
+      tag: 0.15.0-debian-12-r14
+  auth:
+    username: litellm
+    database: litellm
+    password: NoTaGrEaTpAsSwOrD
+    postgres-password: NoTaGrEaTpAsSwOrD
+redis:
+  enabled: false
+  architecture: standalone
+  image:
+    repository: bitnamilegacy/redis
+    tag: 7.2.4-debian-12-r9
+  sentinel:
+    image:
+      repository: bitnamilegacy/redis-sentinel
+      tag: 7.2.4-debian-12-r7
+  metrics:
+    image:
+      repository: bitnamilegacy/redis-exporter
+      tag: 1.58.0-debian-12-r4
+  volumePermissions:
+    image:
+      repository: bitnamilegacy/os-shell
+      tag: 12-debian-12-r16
+  sysctl:
+    image:
+      repository: bitnamilegacy/os-shell
+      tag: 12-debian-12-r16
+  kubectl:
+    image:
+      repository: bitnamilegacy/kubectl
+      tag: 1.29.2-debian-12-r3
+  coordination:
+    enabled: true
+migrationJob:
+  enabled: false
+  backoffLimit: 4
+  activeDeadlineSeconds: 1800
+  serviceAccountName: ''
+  annotations: {}
+  jobLabels: {}
+  jobAnnotations: {}
+  podLabels: {}
+  command: []
+  args: []
+  ttlSecondsAfterFinished: 120
+  resources: {}
+  extraContainers: []
+  extraInitContainers: []
+  hooks:
+    argocd:
+      enabled: true
+    helm:
+      enabled: false
+logLevel: INFO
+envVars: {}
+extraEnvVars: {}
+command: {}
+args: {}
+extraResources: []
+pdb:
+  enabled: false
+  minAvailable: null
+  maxUnavailable: null
+  annotations: {}
+  labels: {}
+serviceMonitor:
+  enabled: false
+  labels: {}
+  annotations: {}
+  interval: 15s
+  scrapeTimeout: 10s
+  relabelings: []
+  namespaceSelector:
+    matchNames: []
+lens:
+  enabled: false
+  url: ''
+  publicUrl: ''
+  service:
+    name: ''
+    port: 4318
+  gatewaySecret:
+    name: ''
+    key: gateway-secret
+  serviceTokenSecret:
+    name: ''
+    key: service-token

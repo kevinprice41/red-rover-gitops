@@ -48,6 +48,7 @@ Chart values set replica count 2, ServiceAccount `aws-load-balancer-controller`,
 | --- | --- | --- |
 | `auth.primary.acme.platform.example` | `alb` | `environments/acme-primary/prerequisites/values/keycloak.yaml` |
 | `grafana.internal.primary.acme.platform.example` | `alb-internal` | `environments/acme-primary/prerequisites/values/monitoring.yaml` |
+| `foundation.internal.primary.acme.platform.example` | `alb-internal` | `platform/foundation/foundation.yaml` |
 
 Keycloak Ingress annotations:
 
@@ -63,6 +64,8 @@ alb.ingress.kubernetes.io/ssl-redirect: "443"
 ```
 
 Grafana Ingress uses class `alb-internal`, scheme `internal`, group `red-rover-internal`, certificate `REPLACE_WITH_GRAFANA_CERTIFICATE_ARN`, the same TLS 1.3 policy, HTTPS 443, and SSL redirect. Grafana has no Web ACL annotation.
+
+Foundation Ingress uses class `alb-internal`, scheme `internal`, group `red-rover-internal`, certificate `REPLACE_WITH_FOUNDATION_CERTIFICATE_ARN`, the same TLS 1.3 policy, HTTPS 443, and SSL redirect. Foundation has no Web ACL annotation.
 
 Chart `keycloak` values set `ingress.enabled: false`. The environment overlay turns Ingress on. Chart `monitoring` values also set Grafana Ingress disabled. The overlay turns it on.
 

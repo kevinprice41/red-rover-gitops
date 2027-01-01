@@ -110,7 +110,8 @@ flowchart TB
     Harness[harness processes]
     Rbac[rbac]
     LLM[LiteLLM]
-    Iface[interface]
+    Hub[document-hub]
+    Found[foundation]
   end
 
   Src --> Helm
@@ -119,8 +120,11 @@ flowchart TB
   Helm --> data
   ALB[Public ALB class alb] --> KC[Keycloak]
   IALB[Internal ALB class alb-internal] --> Graf
-  Acme[namespace acme] --> Iface
-  Iface --> Hub[document-hub]
+  IALB --> Found
+  Acme[namespace acme] --> Hub
+  Acme --> KGw
+  Acme --> Harness
+  Harness --> Hub
   Harness --> KGw
   Harness --> LLM
   Harness --> Rbac
@@ -128,6 +132,8 @@ flowchart TB
   KGw --> Rbac
   Hub --> Proj
   Acme --> Rbac
+  Found --> KC
+  Found --> Rbac
   Gw --> Loki
   Gw --> Tempo
   Gw --> CH
@@ -136,7 +142,7 @@ flowchart TB
 
 CloudFormation already created the private cluster and the AWS foundations. Flux installs the controller Deployments and every platform workload on top of that.
 
-Knowledge, harness, rbac, and LiteLLM run in namespace `foundations`. Client workloads run in `acme`. Client namespace `acme` can reach `document-hub` and `rbac`. There is no ScaledObject in `platform/`. The storefront example includes a ScaledObject shape that is not applied.
+Knowledge, harness, document-hub, rbac, foundation, and LiteLLM run in namespace `foundations`. Client workloads run in `acme`. Client namespace `acme` can reach document-hub, semantic-gateway, harness control, and rbac. It cannot reach the foundation admin Service. There is no ScaledObject in `platform/`. The storefront example includes a ScaledObject shape that is not applied. This repository has no laptop overlay.
 
 ## Node placement
 
@@ -154,11 +160,11 @@ This repository selects:
 | Selector | Used by |
 | --- | --- |
 | `workload: system` | Flux controllers via `system-node-patch.yaml`. Chart values for load balancer controller, external-dns, external-secrets, metrics-server, KEDA, Velero, kube-state-metrics, collector-gateway, ClickHouse operator, CloudNativePG, cert-manager, aws-privateca-issuer |
-| `workload: app` | Prometheus, Alertmanager, Grafana, Loki, Tempo, NATS, ClickHouse, ClickHouse migrate/export/backup, Keycloak, Keycloak database, LiteLLM, knowledge Deployments, harness Deployments, rbac Deployment |
+| `workload: app` | Prometheus, Alertmanager, Grafana, Loki, Tempo, NATS, ClickHouse, ClickHouse migrate/export/backup, Keycloak, Keycloak database, LiteLLM, knowledge Deployments, harness Deployments, document-hub Deployment, foundation Deployment, rbac Deployment |
 
 No manifest in this repository selects `workload: data` or `workload: admin`. ClickHouse, NATS, knowledge, and harness select `workload: app`, which is the label on the CloudFormation `workload` node group. Platform EKS documentation describes the `data` node group as the place for ClickHouse and the graph runtime. The GitOps manifests do not select that label.
 
-`collector-agent` values set `mode: daemonset` and tolerate every taint. `node-exporter` values tolerate every taint and place the release in `observability-node`. The node-exporter wrapper does not set a workload mode.
+`collector-agent` values set `mode: daemonset` and tolerate every taint. `node-exporter` values tolerate every taint and place the release in `observability-node`. The node-exporter chart does not set a workload mode.
 
 ## Deploy path after bootstrap
 

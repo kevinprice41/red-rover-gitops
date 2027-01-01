@@ -1,74 +1,617 @@
-# kube-prometheus-stack. One Grafana. Node-exporter is a separate release
-# so this namespace can stay on baseline pod security.
+nameOverride: ''
+namespaceOverride: ''
+kubeTargetVersionOverride: ''
+kubeVersionOverride: ''
 fullnameOverride: monitoring
-nodeExporter:
-  enabled: false
+commonLabels: {}
+crds:
+  enabled: true
+  upgradeJob:
+    enabled: false
+    forceConflicts: true
+    image:
+      busybox:
+        registry: docker.io
+        repository: busybox
+        tag: latest
+        sha: ''
+        pullPolicy: IfNotPresent
+      kubectl:
+        registry: registry.k8s.io
+        repository: kubectl
+        tag: ''
+        sha: ''
+        pullPolicy: IfNotPresent
+    env: {}
+    resources: {}
+    extraVolumes: []
+    extraVolumeMounts: []
+    nodeSelector:
+      kubernetes.io/os: linux
+    affinity: {}
+    tolerations: []
+    topologySpreadConstraints: []
+    labels: {}
+    annotations: {}
+    podLabels: {}
+    podAnnotations: {}
+    serviceAccount:
+      create: true
+      name: ''
+      annotations: {}
+      labels: {}
+      automountServiceAccountToken: true
+    automountServiceAccountToken: true
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+    podSecurityContext:
+      fsGroup: 65534
+      runAsGroup: 65534
+      runAsNonRoot: true
+      runAsUser: 65534
+      seccompProfile:
+        type: RuntimeDefault
+customRules: {}
 defaultRules:
   create: true
-prometheusOperator:
-  kubeletEndpointsEnabled: false
-  kubeletEndpointSliceEnabled: true
-prometheus:
-  prometheusSpec:
+  rules:
+    alertmanager: true
+    etcd: true
+    configReloaders: true
+    general: true
+    k8sContainerCpuUsageSecondsTotal: true
+    k8sContainerMemoryCache: true
+    k8sContainerMemoryRss: true
+    k8sContainerMemorySwap: true
+    k8sContainerResource: true
+    k8sContainerMemoryWorkingSetBytes: true
+    k8sPodOwner: true
+    kubeApiserverAvailability: true
+    kubeApiserverBurnrate: true
+    kubeApiserverHistogram: true
+    kubeApiserverSlos: true
+    kubeControllerManager: true
+    kubelet: true
+    kubeProxy: true
+    kubePrometheusGeneral: true
+    kubePrometheusNodeRecording: true
+    kubernetesApps: true
+    kubernetesResources: true
+    kubernetesStorage: true
+    kubernetesSystem: true
+    kubeSchedulerAlerting: true
+    kubeSchedulerRecording: true
+    kubeStateMetrics: true
+    network: true
+    node: true
+    nodeExporterAlerting: true
+    nodeExporterRecording: true
+    prometheus: true
+    prometheusOperator: true
+    windows: true
+  appNamespacesOperator: =~
+  appNamespacesTarget: .*
+  keepFiringFor: ''
+  labels: {}
+  annotations: {}
+  additionalRuleLabels: {}
+  additionalRuleAnnotations: {}
+  additionalRuleGroupLabels:
+    alertmanager: {}
+    etcd: {}
+    configReloaders: {}
+    general: {}
+    k8sContainerCpuUsageSecondsTotal: {}
+    k8sContainerMemoryCache: {}
+    k8sContainerMemoryRss: {}
+    k8sContainerMemorySwap: {}
+    k8sContainerResource: {}
+    k8sPodOwner: {}
+    kubeApiserverAvailability: {}
+    kubeApiserverBurnrate: {}
+    kubeApiserverHistogram: {}
+    kubeApiserverSlos: {}
+    kubeControllerManager: {}
+    kubelet: {}
+    kubeProxy: {}
+    kubePrometheusGeneral: {}
+    kubePrometheusNodeRecording: {}
+    kubernetesApps: {}
+    kubernetesResources: {}
+    kubernetesStorage: {}
+    kubernetesSystem: {}
+    kubeSchedulerAlerting: {}
+    kubeSchedulerRecording: {}
+    kubeStateMetrics: {}
+    network: {}
+    node: {}
+    nodeExporterAlerting: {}
+    nodeExporterRecording: {}
+    prometheus: {}
+    prometheusOperator: {}
+  additionalRuleGroupAnnotations:
+    alertmanager: {}
+    etcd: {}
+    configReloaders: {}
+    general: {}
+    k8sContainerCpuUsageSecondsTotal: {}
+    k8sContainerMemoryCache: {}
+    k8sContainerMemoryRss: {}
+    k8sContainerMemorySwap: {}
+    k8sContainerResource: {}
+    k8sPodOwner: {}
+    kubeApiserverAvailability: {}
+    kubeApiserverBurnrate: {}
+    kubeApiserverHistogram: {}
+    kubeApiserverSlos: {}
+    kubeControllerManager: {}
+    kubelet: {}
+    kubeProxy: {}
+    kubePrometheusGeneral: {}
+    kubePrometheusNodeRecording: {}
+    kubernetesApps: {}
+    kubernetesResources: {}
+    kubernetesStorage: {}
+    kubernetesSystem: {}
+    kubeSchedulerAlerting: {}
+    kubeSchedulerRecording: {}
+    kubeStateMetrics: {}
+    network: {}
+    node: {}
+    nodeExporterAlerting: {}
+    nodeExporterRecording: {}
+    prometheus: {}
+    prometheusOperator: {}
+  additionalAggregationLabels: []
+  runbookUrl: https://runbooks.prometheus-operator.dev/runbooks
+  kubeletServerCertificateExpiration:
+    warning: 604800
+    critical: 86400
+  kubeletClientCertificateExpiration:
+    warning: 604800
+    critical: 86400
+  node:
+    fsSelector: fstype!=""
+    diskDeviceSelector: device=~"(/dev/)?(mmcblk.p.+|nvme.+|rbd.+|sd.+|vd.+|xvd.+|dm-.+|md.+|dasd.+)"
+  disabled: {}
+additionalPrometheusRulesMap: {}
+global:
+  rbac:
+    create: true
+    createAggregateClusterRoles: false
+  imageRegistry: ''
+  imagePullSecrets: []
+windowsMonitoring:
+  enabled: false
+prometheus-windows-exporter:
+  prometheus:
+    monitor:
+      enabled: true
+      jobLabel: jobLabel
+  releaseLabel: true
+  podLabels:
+    jobLabel: windows-exporter
+  config: "collectors:\n  enabled: '[defaults],memory,container'"
+alertmanager:
+  enabled: true
+  namespaceOverride: ''
+  annotations: {}
+  additionalLabels: {}
+  apiVersion: v2
+  enableFeatures: []
+  forceDeployDashboards: false
+  networkPolicy:
+    enabled: false
+    policyTypes:
+    - Ingress
+    gateway:
+      namespace: ''
+      podLabels: {}
+    additionalIngress: []
+    egress:
+      enabled: false
+      rules: []
+    enableClusterRules: true
+    monitoringRules:
+      prometheus: true
+      configReloader: true
+  serviceAccount:
+    create: true
+    name: ''
+    annotations: {}
+    automountServiceAccountToken: true
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+    unhealthyPodEvictionPolicy: AlwaysAllow
+  verticalPodAutoscaler:
+    enabled: false
+    controlledResources: []
+    maxAllowed: {}
+    minAllowed: {}
+    updatePolicy:
+      updateMode: Recreate
+  config:
+    global:
+      resolve_timeout: 5m
+    inhibit_rules:
+    - source_matchers:
+      - severity = critical
+      target_matchers:
+      - severity =~ warning|info
+      equal:
+      - namespace
+      - alertname
+    - source_matchers:
+      - severity = warning
+      target_matchers:
+      - severity = info
+      equal:
+      - namespace
+      - alertname
+    - source_matchers:
+      - alertname = InfoInhibitor
+      target_matchers:
+      - severity = info
+      equal:
+      - namespace
+    - target_matchers:
+      - alertname = InfoInhibitor
+    route:
+      group_by:
+      - namespace
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      receiver: 'null'
+      routes:
+      - receiver: 'null'
+        matchers:
+        - alertname = "Watchdog"
+    receivers:
+    - name: 'null'
+    templates:
+    - /etc/alertmanager/config/*.tmpl
+  stringConfig: ''
+  tplConfig: false
+  templateFiles: {}
+  ingress:
+    enabled: false
+    ingressClassName: ''
+    annotations: {}
+    labels: {}
+    hosts: []
+    paths: []
+    tls: []
+  route:
+    main:
+      enabled: false
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      annotations: {}
+      labels: {}
+      hostnames: []
+      parentRefs: []
+      httpsRedirect: false
+      matches:
+      - path:
+          type: PathPrefix
+          value: /
+      filters: []
+      timeouts: {}
+      sessionPersistence: {}
+      additionalRules: []
+  secret:
+    annotations: {}
+  ingressPerReplica:
+    enabled: false
+    ingressClassName: ''
+    annotations: {}
+    labels: {}
+    hostPrefix: ''
+    hostDomain: ''
+    paths: []
+    tlsSecretName: ''
+    tlsSecretPerReplica:
+      enabled: false
+      prefix: alertmanager
+  routePerReplica:
+    main:
+      enabled: false
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      annotations: {}
+      labels: {}
+      hostPrefix: ''
+      hostDomain: ''
+      parentRefs: []
+      httpsRedirect: false
+      filters: []
+      matches:
+      - path:
+          type: PathPrefix
+          value: /
+      timeouts: {}
+      sessionPersistence: {}
+      additionalRules: []
+  service:
+    enabled: true
+    annotations: {}
+    labels: {}
+    clusterIP: ''
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+    port: 9093
+    targetPort: 9093
+    nodePort: 30903
+    additionalPorts: []
+    externalIPs: []
+    loadBalancerIP: ''
+    loadBalancerSourceRanges: []
+    externalTrafficPolicy: Cluster
+    sessionAffinity: None
+    sessionAffinityConfig:
+      clientIP:
+        timeoutSeconds: 10800
+    trafficDistribution: ''
+    type: ClusterIP
+  servicePerReplica:
+    enabled: false
+    annotations: {}
+    port: 9093
+    targetPort: 9093
+    nodePort: 30904
+    loadBalancerSourceRanges: []
+    externalTrafficPolicy: Cluster
+    type: ClusterIP
+  serviceMonitor:
+    selfMonitor: true
+    interval: ''
+    additionalLabels: {}
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    scheme: ''
+    enableHttp2: true
+    tlsConfig: {}
+    bearerTokenFile: null
+    metricRelabelings: []
+    relabelings: []
+    additionalEndpoints: []
+  alertmanagerSpec:
+    persistentVolumeClaimRetentionPolicy: {}
+    podMetadata: {}
+    serviceName: null
+    image:
+      registry: quay.io
+      repository: prometheus/alertmanager
+      tag: v0.35.1-distroless
+      sha: ''
+      pullPolicy: IfNotPresent
+    useExistingSecret: false
+    secrets: []
+    automountServiceAccountToken: false
+    configMaps: []
+    web: {}
+    alertmanagerConfigSelector: {}
+    alertmanagerConfigNamespaceSelector: {}
+    alertmanagerConfiguration: {}
+    alertmanagerConfigFileSystemMode: ''
+    alertmanagerConfigMatcherStrategy: {}
+    additionalArgs: []
+    logFormat: logfmt
+    logLevel: info
     replicas: 1
-    retention: 15d
-    retentionSize: 45GB
-    enableFeatures:
-      - exemplar-storage
-    enableRemoteWriteReceiver: true
-    serviceDiscoveryRole: EndpointSlice
-    tsdb:
-      outOfOrderTimeWindow: 5m
-    serviceMonitorNamespaceSelector:
-      matchLabels:
-        red-rover.io/metrics: "true"
-    serviceMonitorSelectorNilUsesHelmValues: false
-    podMonitorNamespaceSelector:
-      matchLabels:
-        red-rover.io/metrics: "true"
-    podMonitorSelectorNilUsesHelmValues: false
-    ruleSelectorNilUsesHelmValues: false
-    ruleNamespaceSelector: {}
-    storageSpec:
-      volumeClaimTemplate:
-        spec:
-          storageClassName: red-rover-gp3
-          accessModes:
-            - ReadWriteOnce
-          resources:
-            requests:
-              storage: 50Gi
+    retention: 120h
+    storage: {}
+    externalUrl: null
+    routePrefix: /
+    scheme: ''
+    tlsConfig: {}
+    paused: false
     nodeSelector:
+      kubernetes.io/os: linux
       workload: app
-    resources:
-      requests:
-        cpu: 200m
-        memory: 1Gi
+    resources: {}
+    podAntiAffinity: soft
+    podAntiAffinityTopologyKey: kubernetes.io/hostname
+    affinity: {}
+    tolerations: []
+    topologySpreadConstraints: []
     securityContext:
+      runAsGroup: 2000
       runAsNonRoot: true
       runAsUser: 1000
       fsGroup: 2000
-alertmanager:
-  alertmanagerSpec:
-    replicas: 1
+      seccompProfile:
+        type: RuntimeDefault
+    hostUsers: null
+    dnsConfig: {}
+    dnsPolicy: ''
+    hostNetwork: null
+    listenLocal: false
+    containers: []
+    volumes: []
+    volumeMounts: []
+    initContainers: []
+    priorityClassName: ''
+    additionalPeers: []
+    portName: http-web
+    clusterAdvertiseAddress: false
+    clusterGossipInterval: ''
+    clusterPeerName: ''
+    clusterPeerTimeout: ''
+    clusterPushpullInterval: ''
+    clusterLabel: ''
+    forceEnableClusterMode: false
+    autoGomemlimit: {}
+    minReadySeconds: 0
+    podManagementPolicy: ''
+    updateStrategy: {}
+    terminationGracePeriodSeconds: null
+    enableServiceLinks: null
+    schedulerName: ''
+    hostAliases: []
+    limits: {}
+    clusterTLS: {}
+    additionalConfig: {}
+    additionalConfigString: ''
     configSecret: alertmanager-config
-    nodeSelector:
-      workload: app
+  extraSecret:
+    annotations: {}
+    data: {}
 grafana:
   enabled: true
-  replicas: 1
+  namespaceOverride: ''
+  forceDeployDatasources: false
+  forceDeployDashboards: false
+  defaultDashboardsEnabled: true
+  operator:
+    dashboardsConfigMapRefEnabled: false
+    datasourcesEnabled: false
+    annotations: {}
+    matchLabels: {}
+    resyncPeriod: 10m
+    folder: General
+    folderUID: null
+    folderRef: null
+  defaultDashboardsTimezone: utc
+  defaultDashboardsEditable: true
+  defaultDashboardsInterval: 1m
+  adminUser: admin
   admin:
     existingSecret: grafana-admin
     userKey: username
     passwordKey: password
+  rbac:
+    pspEnabled: false
+  ingress:
+    enabled: false
+    annotations: {}
+    labels: {}
+    hosts: []
+    path: /
+    tls: []
+  serviceAccount:
+    create: true
+    autoMount: true
+  sidecar:
+    dashboards:
+      enabled: true
+      label: red-rover.io/dashboard
+      labelValue: '1'
+      searchNamespace: observability
+      enableNewTablePanelSyntax: false
+      annotations: {}
+      multicluster:
+        global:
+          enabled: false
+        etcd:
+          enabled: false
+      provider:
+        allowUiUpdates: false
+    datasources:
+      enabled: true
+      defaultDatasourceEnabled: true
+      isDefaultDatasource: true
+      name: Prometheus
+      uid: prometheus
+      annotations: {}
+      httpMethod: POST
+      createPrometheusReplicasDatasources: false
+      prometheusServiceName: prometheus-operated
+      label: red-rover.io/datasource
+      labelValue: '1'
+      exemplarTraceIdDestinations: {}
+      alertmanager:
+        enabled: true
+        name: Alertmanager
+        uid: alertmanager
+        handleGrafanaManagedAlerts: false
+        implementation: prometheus
+      searchNamespace: observability
+  extraConfigmapMounts: []
+  deleteDatasources: []
+  additionalDataSources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki-gateway.observability.svc.cluster.local
+    editable: false
+    jsonData:
+      derivedFields:
+      - name: TraceID
+        matcherRegex: '"trace_id":"(\w+)"'
+        url: $${__value.raw}
+        datasourceUid: tempo
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo.observability.svc.cluster.local:3200
+    editable: false
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki
+      lokiSearch:
+        datasourceUid: loki
+      tracesToMetrics:
+        datasourceUid: prometheus
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    access: proxy
+    editable: false
+    jsonData:
+      host: clickhouse-data.data.svc.cluster.local
+      port: 9000
+      protocol: native
+      username: grafana
+      defaultDatabase: telemetry
+    secureJsonData:
+      password: $__env{CLICKHOUSE_GRAFANA_PASSWORD}
+  - name: ClickHouse audit
+    uid: clickhouse-audit
+    type: grafana-clickhouse-datasource
+    access: proxy
+    editable: false
+    jsonData:
+      host: clickhouse-data.data.svc.cluster.local
+      port: 9000
+      protocol: native
+      username: grafana
+      defaultDatabase: audit
+    secureJsonData:
+      password: $__env{CLICKHOUSE_GRAFANA_PASSWORD}
+  additionalDataSourcesString: ''
+  prune: false
+  service:
+    portName: http-web
+    ipFamilies: []
+    ipFamilyPolicy: ''
+  serviceMonitor:
+    enabled: true
+  replicas: 1
   persistence:
     enabled: true
     storageClassName: red-rover-gp3
     size: 2Gi
   nodeSelector:
     workload: app
-  # The mirrored image already contains grafana-clickhouse-datasource.
-  # The pod has no route to grafana.com.
   plugins: []
   deploymentStrategy:
     type: Recreate
@@ -78,88 +621,1358 @@ grafana:
         name: clickhouse-users
         key: grafana
   extraSecretMounts:
-    - name: auth-generic-oauth
-      secretName: grafana-oauth
-      defaultMode: 0440
-      mountPath: /etc/secrets/auth_generic_oauth
-      readOnly: true
-  sidecar:
-    dashboards:
-      enabled: true
-      label: red-rover.io/dashboard
-      searchNamespace: observability
-    datasources:
-      enabled: true
-      label: red-rover.io/datasource
-      searchNamespace: observability
+  - name: auth-generic-oauth
+    secretName: grafana-oauth
+    defaultMode: 288
+    mountPath: /etc/secrets/auth_generic_oauth
+    readOnly: true
   grafana.ini:
-    "auth.anonymous":
+    auth.anonymous:
       enabled: false
     security:
       x_xss_protection: false
       content_security_policy: true
-    "auth.generic_oauth":
+    auth.generic_oauth:
       enabled: true
       name: Keycloak
       allow_sign_up: true
       scopes: openid email profile groups
       client_id: grafana
       client_secret: $__file{/etc/secrets/auth_generic_oauth/client_secret}
-      role_attribute_path: contains(groups[*], 'grafana-admins') && 'Admin' || contains(groups[*], 'grafana-editors') && 'Editor' || 'Viewer'
-  additionalDataSources:
-    - name: Loki
-      uid: loki
-      type: loki
-      access: proxy
-      url: http://loki-gateway.observability.svc.cluster.local
-      editable: false
-      jsonData:
-        derivedFields:
-          - name: TraceID
-            matcherRegex: '"trace_id":"(\w+)"'
-            url: "$${__value.raw}"
-            datasourceUid: tempo
-    - name: Tempo
-      uid: tempo
-      type: tempo
-      access: proxy
-      url: http://tempo.observability.svc.cluster.local:3200
-      editable: false
-      jsonData:
-        tracesToLogsV2:
-          datasourceUid: loki
-        lokiSearch:
-          datasourceUid: loki
-        tracesToMetrics:
-          datasourceUid: prometheus
-    - name: ClickHouse
-      uid: clickhouse
-      type: grafana-clickhouse-datasource
-      access: proxy
-      editable: false
-      jsonData:
-        host: clickhouse-data.data.svc.cluster.local
-        port: 9000
-        protocol: native
-        username: grafana
-        defaultDatabase: telemetry
-      secureJsonData:
-        password: $__env{CLICKHOUSE_GRAFANA_PASSWORD}
-    - name: ClickHouse audit
-      uid: clickhouse-audit
-      type: grafana-clickhouse-datasource
-      access: proxy
-      editable: false
-      jsonData:
-        host: clickhouse-data.data.svc.cluster.local
-        port: 9000
-        protocol: native
-        username: grafana
-        defaultDatabase: audit
-      secureJsonData:
-        password: $__env{CLICKHOUSE_GRAFANA_PASSWORD}
-  ingress:
-    enabled: false
+      role_attribute_path: contains(groups[*], 'grafana-admins') && 'Admin' || contains(groups[*],
+        'grafana-editors') && 'Editor' || 'Viewer'
+kubernetesServiceMonitors:
+  enabled: true
+kubeApiServer:
+  enabled: true
+  tlsConfig:
+    serverName: kubernetes
+    insecureSkipVerify: false
+    ca:
+      configMap:
+        name: kube-root-ca.crt
+        key: ca.crt
+  serviceMonitor:
+    enabled: true
+    interval: ''
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    jobLabel: component
+    selector:
+      matchLabels:
+        component: apiserver
+        provider: kubernetes
+    metricRelabelings:
+    - action: drop
+      regex: (etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|40|45|50)(\.0)?
+      sourceLabels:
+      - __name__
+      - le
+    - action: drop
+      regex: apiserver_watch_events_dispatch_duration_seconds_bucket;(0\.0005|0\.005|0\.025|0\.05|0\.25|0\.5|2\.5)
+      sourceLabels:
+      - __name__
+      - le
+    relabelings: []
+    additionalLabels: {}
+    targetLabels: []
+  jobNameOverride: ''
+kubelet:
+  enabled: true
+  namespace: kube-system
+  jobNameOverride: ''
+  serviceMonitor:
+    enabled: true
+    kubelet: true
+    attachMetadata:
+      node: false
+    interval: ''
+    honorLabels: true
+    honorTimestamps: true
+    trackTimestampsStaleness: true
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    https: true
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+    tlsConfig:
+      insecureSkipVerify: true
+      ca:
+        configMap:
+          name: kube-root-ca.crt
+          key: ca.crt
+    probes: true
+    resource: false
+    resourcePath: /metrics/resource/v1alpha1
+    resourceInterval: 10s
+    cAdvisor: true
+    cAdvisorInterval: 10s
+    cAdvisorMetricRelabelings:
+    - sourceLabels:
+      - __name__
+      action: drop
+      regex: container_cpu_(cfs_throttled_seconds_total|load_average_10s|system_seconds_total|user_seconds_total)
+    - sourceLabels:
+      - __name__
+      action: drop
+      regex: container_fs_(io_current|io_time_seconds_total|io_time_weighted_seconds_total|reads_merged_total|sector_reads_total|sector_writes_total|writes_merged_total)
+    - sourceLabels:
+      - __name__
+      action: drop
+      regex: container_memory_mapped_file
+    - sourceLabels:
+      - __name__
+      action: drop
+      regex: container_(file_descriptors|tasks_state|threads_max)
+    - sourceLabels:
+      - __name__
+      - scope
+      action: drop
+      regex: container_memory_failures_total;hierarchy
+    - sourceLabels:
+      - __name__
+      - interface
+      action: drop
+      regex: container_network_.*;(cali|cilium|cni|lxc|nodelocaldns|tunl).*
+    - sourceLabels:
+      - __name__
+      action: drop
+      regex: container_spec.*
+    - sourceLabels:
+      - id
+      - pod
+      action: drop
+      regex: .+;
+    probesMetricRelabelings: []
+    cAdvisorRelabelings:
+    - action: replace
+      sourceLabels:
+      - __metrics_path__
+      targetLabel: metrics_path
+    probesRelabelings:
+    - action: replace
+      sourceLabels:
+      - __metrics_path__
+      targetLabel: metrics_path
+    resourceRelabelings:
+    - action: replace
+      sourceLabels:
+      - __metrics_path__
+      targetLabel: metrics_path
+    metricRelabelings:
+    - action: drop
+      sourceLabels:
+      - __name__
+      - le
+      regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+    relabelings:
+    - action: replace
+      sourceLabels:
+      - __metrics_path__
+      targetLabel: metrics_path
+    additionalLabels: {}
+    targetLabels: []
+kubeControllerManager:
+  enabled: true
+  jobNameOverride: ''
+  endpoints: []
+  service:
+    enabled: true
+    port: null
+    targetPort: null
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+  serviceMonitor:
+    enabled: true
+    interval: ''
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    port: http-metrics
+    jobLabel: jobLabel
+    selector: {}
+    https: null
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+    tlsConfig:
+      insecureSkipVerify: true
+      ca:
+        configMap:
+          name: kube-root-ca.crt
+          key: ca.crt
+    metricRelabelings: []
+    relabelings: []
+    additionalLabels: {}
+    targetLabels: []
+coreDns:
+  enabled: true
+  service:
+    enabled: true
+    port: 9153
+    targetPort: 9153
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+  serviceMonitor:
+    enabled: true
+    interval: ''
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    port: http-metrics
+    jobLabel: jobLabel
+    selector: {}
+    metricRelabelings: []
+    relabelings: []
+    additionalLabels: {}
+    targetLabels: []
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+kubeDns:
+  enabled: false
+  service:
+    dnsmasq:
+      port: 10054
+      targetPort: 10054
+    skydns:
+      port: 10055
+      targetPort: 10055
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+  serviceMonitor:
+    interval: ''
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    jobLabel: jobLabel
+    selector: {}
+    metricRelabelings: []
+    relabelings: []
+    dnsmasqMetricRelabelings: []
+    dnsmasqRelabelings: []
+    additionalLabels: {}
+    targetLabels: []
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+kubeEtcd:
+  enabled: true
+  endpoints: []
+  service:
+    enabled: true
+    port: 2381
+    targetPort: 2381
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+  serviceMonitor:
+    enabled: true
+    interval: ''
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    scheme: http
+    tlsConfig:
+      insecureSkipVerify: false
+    port: http-metrics
+    jobLabel: jobLabel
+    selector: {}
+    metricRelabelings: []
+    relabelings: []
+    additionalLabels: {}
+    targetLabels: []
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+kubeScheduler:
+  enabled: true
+  jobNameOverride: ''
+  endpoints: []
+  service:
+    enabled: true
+    port: null
+    targetPort: null
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+  serviceMonitor:
+    enabled: true
+    interval: ''
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    https: null
+    port: http-metrics
+    jobLabel: jobLabel
+    selector: {}
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+    tlsConfig:
+      insecureSkipVerify: true
+      ca:
+        configMap:
+          name: kube-root-ca.crt
+          key: ca.crt
+    metricRelabelings: []
+    relabelings: []
+    additionalLabels: {}
+    targetLabels: []
+    resource:
+      enabled: false
+      interval: ''
+      metricRelabelings: []
+      relabelings: []
+kubeProxy:
+  enabled: true
+  jobNameOverride: ''
+  endpoints: []
+  service:
+    enabled: true
+    port: 10249
+    targetPort: 10249
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+  serviceMonitor:
+    enabled: true
+    interval: ''
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    port: http-metrics
+    jobLabel: jobLabel
+    selector: {}
+    https: false
+    tlsConfig:
+      ca:
+        configMap:
+          name: kube-root-ca.crt
+          key: ca.crt
+    metricRelabelings: []
+    relabelings: []
+    additionalLabels: {}
+    targetLabels: []
+    authorization:
+      type: Bearer
+      credentials:
+        name: '{{ include "kube-prometheus-stack.prometheus.tokenSecretName" . }}'
+        key: token
+kubeStateMetrics:
+  enabled: true
 kube-state-metrics:
+  releaseLabel: true
+  prometheusScrape: false
+  prometheus:
+    monitor:
+      enabled: true
+      http:
+        honorLabels: true
+      metrics:
+        honorLabels: true
   nodeSelector:
     workload: system
+nodeExporter:
+  enabled: false
+  operatingSystems:
+    linux:
+      enabled: true
+    aix:
+      enabled: true
+    darwin:
+      enabled: true
+  forceDeployDashboards: false
+prometheus-node-exporter:
+  prometheusScrape: false
+  namespaceOverride: ''
+  podLabels:
+    jobLabel: node-exporter
+  releaseLabel: true
+  extraArgs: []
+  service:
+    portName: http-metrics
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+    labels:
+      jobLabel: node-exporter
+  image:
+    distroless: true
+  prometheus:
+    monitor:
+      enabled: true
+      jobLabel: jobLabel
+      interval: ''
+      sampleLimit: 0
+      targetLimit: 0
+      labelLimit: 0
+      labelNameLengthLimit: 0
+      labelValueLengthLimit: 0
+      scrapeTimeout: ''
+      proxyUrl: ''
+      metricRelabelings: []
+      relabelings: []
+    podMonitor:
+      enabled: false
+      jobLabel: jobLabel
+  rbac:
+    pspEnabled: false
+prometheusOperator:
+  enabled: true
+  fullnameOverride: ''
+  revisionHistoryLimit: 10
+  strategy: {}
+  tls:
+    enabled: true
+    secretName: ''
+    tlsMinVersion: VersionTLS13
+    internalPort: 10250
+  livenessProbe:
+    enabled: true
+    failureThreshold: 3
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    successThreshold: 1
+    timeoutSeconds: 1
+  readinessProbe:
+    enabled: true
+    failureThreshold: 3
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    successThreshold: 1
+    timeoutSeconds: 1
+  admissionWebhooks:
+    failurePolicy: ''
+    timeoutSeconds: 10
+    enabled: true
+    caBundle: ''
+    annotations: {}
+    namespaceSelector: {}
+    objectSelector: {}
+    matchConditions: []
+    mutatingWebhookConfiguration:
+      annotations: {}
+    validatingWebhookConfiguration:
+      annotations: {}
+    deployment:
+      enabled: false
+      replicas: 1
+      strategy: {}
+      podDisruptionBudget:
+        enabled: false
+        minAvailable: 1
+        unhealthyPodEvictionPolicy: AlwaysAllow
+      revisionHistoryLimit: 10
+      tls:
+        enabled: true
+        tlsMinVersion: VersionTLS13
+        internalPort: 10250
+      serviceAccount:
+        annotations: {}
+        automountServiceAccountToken: false
+        create: true
+        name: ''
+      service:
+        annotations: {}
+        labels: {}
+        clusterIP: ''
+        ipDualStack:
+          enabled: false
+          ipFamilies:
+          - IPv6
+          - IPv4
+          ipFamilyPolicy: PreferDualStack
+        nodePort: 31080
+        nodePortTls: 31443
+        additionalPorts: []
+        loadBalancerIP: ''
+        loadBalancerSourceRanges: []
+        externalTrafficPolicy: Cluster
+        type: ClusterIP
+        externalIPs: []
+      labels: {}
+      annotations: {}
+      podLabels: {}
+      podAnnotations: {}
+      image:
+        registry: quay.io
+        repository: prometheus-operator/admission-webhook
+        tag: ''
+        sha: ''
+        pullPolicy: IfNotPresent
+      promqlOptions: []
+      livenessProbe:
+        enabled: true
+        failureThreshold: 3
+        initialDelaySeconds: 30
+        periodSeconds: 10
+        successThreshold: 1
+        timeoutSeconds: 1
+      readinessProbe:
+        enabled: true
+        failureThreshold: 3
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        successThreshold: 1
+        timeoutSeconds: 1
+      resources: {}
+      hostNetwork: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations: []
+      affinity: {}
+      dnsConfig: {}
+      securityContext:
+        fsGroup: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containerSecurityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+          - ALL
+      automountServiceAccountToken: false
+    patch:
+      enabled: true
+      image:
+        registry: ghcr.io
+        repository: jkroepke/kube-webhook-certgen
+        tag: 1.11.4
+        sha: ''
+        pullPolicy: IfNotPresent
+      secretType: kubernetes.io/tls
+      resources: {}
+      priorityClassName: ''
+      ttlSecondsAfterFinished: 60
+      activeDeadlineSeconds: null
+      backoffLimit: null
+      annotations: {}
+      podAnnotations: {}
+      nodeSelector:
+        kubernetes.io/os: linux
+      affinity: {}
+      tolerations: []
+      securityContext:
+        runAsGroup: 2000
+        runAsNonRoot: true
+        runAsUser: 2000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccount:
+        create: true
+        annotations: {}
+        automountServiceAccountToken: true
+    createSecretJob:
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+          - ALL
+    patchWebhookJob:
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+          - ALL
+    certManager:
+      enabled: false
+      rootCert:
+        duration: ''
+        revisionHistoryLimit: null
+      admissionCert:
+        duration: ''
+        revisionHistoryLimit: null
+  namespaces: {}
+  denyNamespaces: []
+  alertmanagerInstanceNamespaces: []
+  alertmanagerConfigNamespaces: []
+  prometheusInstanceNamespaces: []
+  thanosRulerInstanceNamespaces: []
+  networkPolicy:
+    enabled: false
+    flavor: kubernetes
+  serviceAccount:
+    create: true
+    name: ''
+    automountServiceAccountToken: true
+    annotations: {}
+  terminationGracePeriodSeconds: 30
+  lifecycle: {}
+  service:
+    annotations: {}
+    labels: {}
+    clusterIP: ''
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+    nodePort: 30080
+    nodePortTls: 30443
+    additionalPorts: []
+    loadBalancerIP: ''
+    loadBalancerSourceRanges: []
+    externalTrafficPolicy: Cluster
+    type: ClusterIP
+    externalIPs: []
+  labels: {}
+  annotations: {}
+  podLabels: {}
+  podAnnotations: {}
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+    unhealthyPodEvictionPolicy: AlwaysAllow
+  kubeletService:
+    enabled: true
+    namespace: kube-system
+    selector: ''
+    name: ''
+    namespacedRole: false
+  kubeletEndpointsEnabled: false
+  kubeletEndpointSliceEnabled: true
+  disablePprof: false
+  extraArgs: []
+  serviceMonitor:
+    selfMonitor: true
+    additionalLabels: {}
+    interval: ''
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    scrapeTimeout: ''
+    metricRelabelings: []
+    relabelings: []
+  resources: {}
+  env:
+    GOGC: '30'
+  hostNetwork: false
+  nodeSelector:
+    kubernetes.io/os: linux
+  tolerations: []
+  affinity: {}
+  dnsConfig: {}
+  securityContext:
+    fsGroup: 65534
+    runAsGroup: 65534
+    runAsNonRoot: true
+    runAsUser: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  hostUsers: null
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+      - ALL
+  verticalPodAutoscaler:
+    enabled: false
+    controlledResources: []
+    maxAllowed: {}
+    minAllowed: {}
+    updatePolicy:
+      updateMode: Recreate
+  image:
+    registry: quay.io
+    repository: prometheus-operator/prometheus-operator
+    tag: ''
+    sha: ''
+    distroless: false
+    pullPolicy: IfNotPresent
+  prometheusConfigReloader:
+    image:
+      registry: quay.io
+      repository: prometheus-operator/prometheus-config-reloader
+      tag: ''
+      sha: ''
+      distroless: false
+    enableProbe: false
+    resources: {}
+  thanosImage:
+    registry: quay.io
+    repository: thanos/thanos
+    tag: v0.42.5
+    sha: ''
+  prometheusInstanceSelector: ''
+  alertmanagerInstanceSelector: ''
+  thanosRulerInstanceSelector: ''
+  secretFieldSelector: type!=kubernetes.io/dockercfg,type!=helm.sh/release.v1
+  featureGates: {}
+  automountServiceAccountToken: true
+  extraVolumes: []
+  extraVolumeMounts: []
+prometheus:
+  enabled: true
+  agentMode: false
+  annotations: {}
+  additionalLabels: {}
+  networkPolicy:
+    enabled: false
+    flavor: kubernetes
+    namespace: null
+  serviceAccount:
+    create: true
+    name: ''
+    annotations: {}
+    automountServiceAccountToken: true
+    createTokenSecret: true
+  controlPlaneScrapeClass:
+    enabled: false
+    name: kube-prometheus-stack-control-plane
+    authorization:
+      type: Bearer
+      credentialsFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+  thanosService:
+    enabled: false
+    annotations: {}
+    labels: {}
+    externalTrafficPolicy: Cluster
+    trafficDistribution: ''
+    type: ClusterIP
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+    portName: grpc
+    port: 10901
+    targetPort: grpc
+    httpPortName: http
+    httpPort: 10902
+    targetHttpPort: http
+    clusterIP: None
+    nodePort: 30901
+    httpNodePort: 30902
+  thanosServiceMonitor:
+    enabled: false
+    interval: ''
+    additionalLabels: {}
+    scheme: ''
+    tlsConfig: {}
+    bearerTokenFile: null
+    metricRelabelings: []
+    relabelings: []
+  thanosServiceExternal:
+    enabled: false
+    annotations: {}
+    labels: {}
+    loadBalancerIP: ''
+    loadBalancerSourceRanges: []
+    portName: grpc
+    port: 10901
+    targetPort: grpc
+    httpPortName: http
+    httpPort: 10902
+    targetHttpPort: http
+    externalTrafficPolicy: Cluster
+    trafficDistribution: ''
+    type: LoadBalancer
+    nodePort: 30901
+    httpNodePort: 30902
+  service:
+    enabled: true
+    annotations: {}
+    labels: {}
+    clusterIP: ''
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+    port: 9090
+    targetPort: 9090
+    reloaderWebPort: 8080
+    reloaderWebNodePort: null
+    externalIPs: []
+    nodePort: 30090
+    loadBalancerIP: ''
+    loadBalancerSourceRanges: []
+    externalTrafficPolicy: Cluster
+    type: ClusterIP
+    additionalPorts: []
+    publishNotReadyAddresses: false
+    sessionAffinity: None
+    sessionAffinityConfig:
+      clientIP:
+        timeoutSeconds: 10800
+    trafficDistribution: ''
+  servicePerReplica:
+    enabled: false
+    annotations: {}
+    port: 9090
+    targetPort: 9090
+    nodePort: 30091
+    loadBalancerSourceRanges: []
+    externalTrafficPolicy: Cluster
+    type: ClusterIP
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+    unhealthyPodEvictionPolicy: AlwaysAllow
+  verticalPodAutoscaler:
+    enabled: false
+    controlledResources: []
+    maxAllowed: {}
+    minAllowed: {}
+    updatePolicy:
+      updateMode: Recreate
+  thanosIngress:
+    enabled: false
+    ingressClassName: ''
+    annotations: {}
+    labels: {}
+    servicePort: 10901
+    nodePort: 30901
+    hosts: []
+    paths: []
+    tls: []
+  thanosRoute:
+    main:
+      enabled: false
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      annotations: {}
+      labels: {}
+      hostnames: []
+      parentRefs: []
+      httpsRedirect: false
+      matches:
+      - path:
+          type: PathPrefix
+          value: /
+      filters: []
+      timeouts: {}
+      sessionPersistence: {}
+      additionalRules: []
+  extraSecret:
+    annotations: {}
+    data: {}
+  ingress:
+    enabled: false
+    ingressClassName: ''
+    annotations: {}
+    labels: {}
+    hosts: []
+    paths: []
+    tls: []
+  route:
+    main:
+      enabled: false
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      annotations: {}
+      labels: {}
+      hostnames: []
+      parentRefs: []
+      httpsRedirect: false
+      matches:
+      - path:
+          type: PathPrefix
+          value: /
+      filters: []
+      timeouts: {}
+      sessionPersistence: {}
+      additionalRules: []
+  ingressPerReplica:
+    enabled: false
+    ingressClassName: ''
+    annotations: {}
+    labels: {}
+    hostPrefix: ''
+    hostDomain: ''
+    paths: []
+    tlsSecretName: ''
+    tlsSecretPerReplica:
+      enabled: false
+      prefix: prometheus
+  routePerReplica:
+    main:
+      enabled: false
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      annotations: {}
+      labels: {}
+      hostPrefix: ''
+      hostDomain: ''
+      parentRefs: []
+      httpsRedirect: false
+      filters: []
+      matches:
+      - path:
+          type: PathPrefix
+          value: /
+      timeouts: {}
+      sessionPersistence: {}
+      additionalRules: []
+  serviceMonitor:
+    selfMonitor: true
+    interval: ''
+    additionalLabels: {}
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    scheme: ''
+    tlsConfig: {}
+    bearerTokenFile: null
+    metricRelabelings: []
+    relabelings: []
+    additionalEndpoints: []
+  prometheusSpec:
+    persistentVolumeClaimRetentionPolicy: {}
+    disableCompaction: false
+    automountServiceAccountToken: true
+    apiserverConfig: {}
+    additionalArgs: []
+    convertClassicHistogramsToNHCB: false
+    scrapeClassicHistograms: false
+    scrapeNativeHistograms: false
+    scrapeFailureLogFile: ''
+    scrapeInterval: ''
+    scrapeTimeout: ''
+    scrapeClasses: []
+    podTargetLabels: []
+    evaluationInterval: ''
+    listenLocal: false
+    enableOTLPReceiver: false
+    enableAdminAPI: false
+    version: ''
+    web: {}
+    exemplars: {}
+    enableFeatures:
+    - exemplar-storage
+    otlp: {}
+    serviceName: null
+    image:
+      registry: quay.io
+      repository: prometheus/prometheus
+      tag: v3.17.0-distroless
+      sha: ''
+      pullPolicy: IfNotPresent
+    tolerations: []
+    topologySpreadConstraints: []
+    disableAlerting: false
+    alertingEndpoints: []
+    externalLabels: {}
+    enableRemoteWriteReceiver: true
+    extraScrapeMetrics: null
+    replicaExternalLabelName: ''
+    replicaExternalLabelNameClear: false
+    prometheusExternalLabelName: ''
+    prometheusExternalLabelNameClear: false
+    externalUrl: ''
+    nodeSelector:
+      kubernetes.io/os: linux
+      workload: app
+    secrets: []
+    configMaps: []
+    query: {}
+    ruleConfigMapsMinimumCount: null
+    ruleNamespaceSelector: {}
+    ruleSelectorNilUsesHelmValues: false
+    ruleSelector: {}
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector:
+      matchLabels:
+        red-rover.io/metrics: 'true'
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelector: {}
+    podMonitorNamespaceSelector:
+      matchLabels:
+        red-rover.io/metrics: 'true'
+    probeSelectorNilUsesHelmValues: true
+    probeSelector: {}
+    probeNamespaceSelector: {}
+    scrapeConfigSelectorNilUsesHelmValues: true
+    scrapeConfigSelector: {}
+    scrapeConfigNamespaceSelector: {}
+    retention: 15d
+    retentionSize: 45GB
+    retentionPercentage: ''
+    tsdb:
+      outOfOrderTimeWindow: 5m
+      chunkEncoding: {}
+      staleSeriesCompactionThreshold: ''
+    walCompression: true
+    paused: false
+    replicas: 1
+    shards: 1
+    logLevel: info
+    logFormat: logfmt
+    routePrefix: /
+    podMetadata: {}
+    podAntiAffinity: soft
+    podAntiAffinityTopologyKey: kubernetes.io/hostname
+    affinity: {}
+    remoteRead: []
+    additionalRemoteRead: []
+    remoteWrite: []
+    additionalRemoteWrite: []
+    remoteWriteDashboards: false
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: red-rover-gp3
+          accessModes:
+          - ReadWriteOnce
+          resources:
+            requests:
+              storage: 50Gi
+    volumes: []
+    volumeMounts: []
+    additionalScrapeConfigs: null
+    additionalScrapeConfigsSecret: {}
+    additionalPrometheusSecretsAnnotations: {}
+    additionalAlertManagerConfigs: []
+    additionalAlertManagerConfigsSecret: {}
+    additionalAlertRelabelConfigs: []
+    additionalAlertRelabelConfigsSecret: {}
+    securityContext:
+      runAsGroup: 2000
+      runAsNonRoot: true
+      runAsUser: 1000
+      fsGroup: 2000
+      seccompProfile:
+        type: RuntimeDefault
+    dnsConfig: {}
+    dnsPolicy: ''
+    priorityClassName: ''
+    thanos: {}
+    containers: []
+    initContainers: []
+    portName: http-web
+    arbitraryFSAccessThroughSMs: {}
+    overrideHonorLabels: false
+    overrideHonorTimestamps: false
+    ignoreNamespaceSelectors: false
+    enforcedNamespaceLabel: ''
+    prometheusRulesExcludedFromEnforce: []
+    excludedFromEnforcement: []
+    queryLogFile: false
+    sampleLimit: false
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    keepDroppedTargets: 0
+    bodySizeLimit: ''
+    enforcedBodySizeLimit: ''
+    enforcedKeepDroppedTargets: 0
+    enforcedSampleLimit: false
+    enforcedTargetLimit: false
+    enforcedLabelLimit: false
+    enforcedLabelNameLengthLimit: false
+    enforcedLabelValueLengthLimit: false
+    allowOverlappingBlocks: false
+    nameValidationScheme: ''
+    minReadySeconds: 0
+    terminationGracePeriodSeconds: null
+    hostNetwork: false
+    hostUsers: null
+    hostAliases: []
+    tracingConfig: {}
+    serviceDiscoveryRole: EndpointSlice
+    enableServiceLinks: null
+    schedulerName: ''
+    nameEscapingScheme: ''
+    reloadStrategy: ''
+    ruleQueryOffset: ''
+    rules: {}
+    runtime: {}
+    shardingStrategy: {}
+    shardRetentionPolicy: {}
+    remoteWriteReceiverMessageVersions: []
+    podManagementPolicy: ''
+    updateStrategy: {}
+    additionalConfig: {}
+    additionalConfigString: ''
+    maximumStartupDurationSeconds: 0
+    scrapeProtocols: []
+  additionalRulesForClusterRole: []
+  additionalServiceMonitors: null
+  additionalPodMonitors: null
+thanosRuler:
+  enabled: false
+  annotations: {}
+  serviceAccount:
+    create: true
+    name: ''
+    annotations: {}
+    automountServiceAccountToken: false
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+    unhealthyPodEvictionPolicy: AlwaysAllow
+  ingress:
+    enabled: false
+    ingressClassName: ''
+    annotations: {}
+    labels: {}
+    hosts: []
+    paths: []
+    tls: []
+  route:
+    main:
+      enabled: false
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      annotations: {}
+      labels: {}
+      hostnames: []
+      parentRefs: []
+      httpsRedirect: false
+      matches:
+      - path:
+          type: PathPrefix
+          value: /
+      filters: []
+      timeouts: {}
+      sessionPersistence: {}
+      additionalRules: []
+  service:
+    enabled: true
+    annotations: {}
+    labels: {}
+    clusterIP: ''
+    ipDualStack:
+      enabled: false
+      ipFamilies:
+      - IPv6
+      - IPv4
+      ipFamilyPolicy: PreferDualStack
+    port: 10902
+    targetPort: 10902
+    nodePort: 30905
+    additionalPorts: []
+    externalIPs: []
+    loadBalancerIP: ''
+    loadBalancerSourceRanges: []
+    externalTrafficPolicy: Cluster
+    type: ClusterIP
+  serviceMonitor:
+    selfMonitor: true
+    interval: ''
+    additionalLabels: {}
+    scrapeClass: ''
+    sampleLimit: 0
+    targetLimit: 0
+    labelLimit: 0
+    labelNameLengthLimit: 0
+    labelValueLengthLimit: 0
+    extraScrapeMetrics: null
+    proxyUrl: ''
+    scheme: ''
+    tlsConfig: {}
+    bearerTokenFile: null
+    metricRelabelings: []
+    relabelings: []
+    additionalEndpoints: []
+  thanosRulerSpec:
+    podMetadata: {}
+    serviceName: null
+    image:
+      registry: quay.io
+      repository: thanos/thanos
+      tag: v0.42.5
+      sha: ''
+    ruleNamespaceSelector: {}
+    ruleSelectorNilUsesHelmValues: true
+    ruleSelector: {}
+    logFormat: logfmt
+    logLevel: info
+    replicas: 1
+    retention: 24h
+    evaluationInterval: ''
+    storage: {}
+    alertmanagersConfig:
+      existingSecret: {}
+      secret: {}
+    externalPrefix: null
+    externalPrefixNilUsesHelmValues: true
+    routePrefix: /
+    objectStorageConfig:
+      existingSecret: {}
+      secret: {}
+    alertDropLabels: []
+    queryEndpoints: []
+    queryConfig:
+      existingSecret: {}
+      secret: {}
+    labels: {}
+    paused: false
+    additionalArgs: []
+    nodeSelector:
+      kubernetes.io/os: linux
+    resources: {}
+    podAntiAffinity: soft
+    podAntiAffinityTopologyKey: kubernetes.io/hostname
+    affinity: {}
+    tolerations: []
+    topologySpreadConstraints: []
+    securityContext:
+      runAsGroup: 2000
+      runAsNonRoot: true
+      runAsUser: 1000
+      fsGroup: 2000
+      seccompProfile:
+        type: RuntimeDefault
+    hostUsers: null
+    listenLocal: false
+    containers: []
+    extraEnv: []
+    volumes: []
+    volumeMounts: []
+    initContainers: []
+    priorityClassName: ''
+    portName: web
+    schedulerName: ''
+    terminationGracePeriodSeconds: null
+    web: {}
+    podManagementPolicy: ''
+    updateStrategy: {}
+    version: ''
+    imagePullPolicy: ''
+    enableFeatures: []
+    enableServiceLinks: null
+    minReadySeconds: null
+    dnsConfig: {}
+    dnsPolicy: ''
+    hostAliases: []
+    remoteWrite: []
+    tracingConfig:
+      existingSecret: {}
+      secret: {}
+    tracingConfigFile: ''
+    alertRelabelConfigs:
+      existingSecret: {}
+      secret: {}
+    alertRelabelConfigFile: ''
+    grpcServerTlsConfig: {}
+    objectStorageConfigFile: ''
+    ruleConcurrentEval: null
+    ruleOutageTolerance: ''
+    ruleGracePeriod: ''
+    ruleQueryOffset: ''
+    resendDelay: ''
+    enforcedNamespaceLabel: ''
+    excludedFromEnforcement: []
+    additionalConfig: {}
+    additionalConfigString: ''
+  extraSecret:
+    annotations: {}
+    data: {}
+cleanPrometheusOperatorObjectNames: false
+extraManifests: null
