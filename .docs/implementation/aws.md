@@ -17,8 +17,8 @@ From `red-rover-platform` current templates:
 | EKS storage key, mount bucket, backup bucket | StorageClass KMS placeholder and Velero / ClickHouse backup bucket placeholder |
 | Bedrock outputs | Present only when Bedrock is installed. LiteLLM overlay currently names a foundation model id |
 | Load balancer controller role and Velero role | Existing Pod Identity associations |
-| Knowledge roles | Associations for `projector`, `semantic-runtime`, `semantic-gateway` in namespace `knowledge` |
-| Bedrock gateway role | Association for `model-gateway` in namespace `inference` when Bedrock is on |
+| Knowledge roles | Associations for `projector`, `semantic-runtime`, `semantic-gateway` in namespace `foundations` |
+| Bedrock gateway role | Association for `model-gateway` in namespace `foundations` when Bedrock is on |
 | Solution role | Present when a solution ServiceAccount is named |
 
 Node groups CloudFormation creates: `system` labeled `workload: system`, `workload` labeled `workload: app`, `admin` labeled and tainted `workload: admin`, `data` labeled and tainted `workload: data`. This repository selects `system` and `app` only.
@@ -29,10 +29,10 @@ Node groups CloudFormation creates: `system` labeled `workload: system`, `worklo
 | --- | --- | --- | --- |
 | `kube-system` | `aws-load-balancer-controller` | Helm chart | yes |
 | `velero` | `velero` | Helm chart | yes |
-| `knowledge` | `projector` | `knowledge.yaml` | yes |
-| `knowledge` | `semantic-runtime` | `knowledge.yaml` | yes |
-| `knowledge` | `semantic-gateway` | `knowledge.yaml` | yes |
-| `inference` | `model-gateway` | LiteLLM chart | yes when Bedrock is on |
+| `foundations` | `projector` | `knowledge.yaml` | yes |
+| `foundations` | `semantic-runtime` | `knowledge.yaml` | yes |
+| `foundations` | `semantic-gateway` | `knowledge.yaml` | yes |
+| `foundations` | `model-gateway` | LiteLLM chart | yes when Bedrock is on |
 | `external-dns` | `external-dns` | Helm chart | no |
 | `external-secrets` | `external-secrets` | Helm chart | no |
 | `observability` | `loki` | Helm chart | no |
@@ -40,7 +40,7 @@ Node groups CloudFormation creates: `system` labeled `workload: system`, `worklo
 | `data` | `clickhouse` | `clickhouse.yaml` | no |
 | `data` | `clickhouse-export` | `clickhouse-export.yaml` | no |
 | `cert-manager` | `aws-privateca-issuer` | issuer chart, wave unwired | no |
-| `apps` | product ServiceAccount | product promotion | only when that name is a CloudFormation solution account. `eks-root.yaml` defaults `SolutionNamespace` to `solutions`. The storefront example ServiceAccount is in `apps` |
+| `acme` | product ServiceAccount | product promotion | no. Client namespaces receive no Pod Identity. `SolutionNamespace` accepts only `foundations`. The storefront example ServiceAccount is in `acme` |
 
 CSI drivers `ebs-csi-controller-sa` and `s3-csi-driver-sa` are associated by CloudFormation. This repository does not create those ServiceAccounts.
 

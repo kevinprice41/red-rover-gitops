@@ -4,7 +4,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: knowledge-storage
-  namespace: knowledge
+  namespace: foundations
 data:
   clientId: acme
   environmentId: acme-primary

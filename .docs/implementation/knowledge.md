@@ -1,6 +1,6 @@
 # Knowledge
 
-Namespace `knowledge` runs `projector`, `semantic-runtime`, and `semantic-gateway`. All three use image `red-rover/graph:pin-at-release`. The process argument selects the role. Each Deployment has one replica. None of these pods take a persistent volume.
+Namespace `foundations` runs `projector`, `semantic-runtime`, and `semantic-gateway`. All three use image `red-rover/graph:pin-at-release`. The process argument selects the role. Each Deployment has one replica. None of these pods take a persistent volume.
 
 Comment in `platform/instances/knowledge.yaml`: the projector is the only writer that moves `current.json`, so it stays at one replica. The runtime hydrates from ClickHouse and clears its scratch directory after each job. The gateway is the read path.
 
@@ -13,13 +13,13 @@ flowchart LR
   Rt["semantic-runtime"]
   Know["ClickHouse knowledge"]
   GW["semantic-gateway"]
-  Apps["apps and agents"]
+  Callers["foundations callers"]
 
   Docs --> Q --> Proj
   Proj --> Loom
   Loom --> Rt
   Rt --> Know
-  Apps --> GW
+  Callers --> GW
   GW --> Rt
 ```
 
@@ -31,7 +31,7 @@ flowchart LR
 | `semantic-runtime` | default true | `RedRoverKnowledgeRuntime-<client>-<environment>` |
 | `semantic-gateway` | false | `RedRoverKnowledgeGateway-<client>-<environment>` |
 
-Role `knowledge-runtime-observe` in namespace `apps` can get, list, and watch Deployments, Services, and Ingresses. RoleBinding `knowledge-runtime-observe` binds that Role to ServiceAccount `semantic-runtime` in namespace `knowledge`. That Role is Kubernetes RBAC. Runtime env sets `OBSERVE_CLUSTER=true`.
+Role `knowledge-runtime-observe` in namespace `acme` can get, list, and watch Deployments, Services, and Ingresses. RoleBinding `knowledge-runtime-observe` binds that Role to ServiceAccount `semantic-runtime` in namespace `foundations`. That Role is Kubernetes RBAC. Runtime env sets `OBSERVE_CLUSTER=true`. `OBSERVE_NAMESPACE` is unset, so the process default remains `apps`.
 
 ## Shared pod shape
 
@@ -55,7 +55,7 @@ All three Deployments:
 
 ## Environment
 
-Every process sets `STORE_BACKEND=clickhouse` and `REQUIRE_AUTH=true`. Remaining values come from ConfigMap `knowledge-storage` in namespace `knowledge`:
+Every process sets `STORE_BACKEND=clickhouse` and `REQUIRE_AUTH=true`. Remaining values come from ConfigMap `knowledge-storage` in namespace `foundations`:
 
 | Env | ConfigMap key | `acme-primary` value |
 | --- | --- | --- |
@@ -75,9 +75,9 @@ ConfigMap comment: when the environment still uses one design-assets bucket, set
 | --- | --- | --- |
 | projector | `loom_writer` | none |
 | semantic-runtime | `knowledge_writer` | `SCRATCH_DIR=/var/lib/oxigraph`, `HYDRATION_MAX_TRIPLES=200000`, `RECONCILE_INTERVAL=1m`, `OBSERVE_CLUSTER=true` |
-| semantic-gateway | `knowledge_reader` | `RUNTIME_URL=http://semantic-runtime.knowledge.svc:8080` |
+| semantic-gateway | `knowledge_reader` | `RUNTIME_URL=http://semantic-runtime.foundations.svc:8080` |
 
-Passwords come from Secret `clickhouse-users` projected into namespace `knowledge`.
+Passwords come from Secret `clickhouse-users` projected into namespace `foundations`.
 
 ## Schema and health
 
@@ -89,19 +89,19 @@ PodMonitor `knowledge` scrapes `/metrics` on port `http` for pods labeled `app.k
 
 ## Network
 
-Namespace `knowledge` default-denies Ingress and Egress.
+Namespace `foundations` default-denies Ingress and Egress.
 
-`allow-dns-identity-and-vpc` allows DNS, Pod Identity, TCP 443 to `10.64.0.0/16`, and ClickHouse 8123 and 9000.
+`allow-dns-identity-and-vpc` allows DNS, Pod Identity, TCP 443 to `10.64.0.0/16`, ClickHouse 8123 and 9000, and intra-namespace ports.
 
 `allow-s3` allows TCP 443 to `0.0.0.0/0` on pods labeled `red-rover.io/aws-api: s3`.
 
-`allow-gateway-ingress` admits TCP 8080 from `apps`, `agents`, and `observability`, and allows the gateway to call the runtime and Keycloak on 8080.
+`allow-gateway-ingress` admits TCP 8080 from other foundations pods and from `observability`, and allows the gateway to call the runtime and Keycloak on 8080.
 
 `allow-runtime-from-gateway` admits TCP 8080 from the gateway and from `observability`.
 
 `allow-scrape` admits TCP 8080 from `observability` to pods labeled `app.kubernetes.io/part-of: knowledge`.
 
-Projector has no dedicated Ingress policy. Callers of the gateway are `apps` and `agents`. The storefront example sets `knowledgeGateway: http://semantic-gateway.knowledge.svc:8080`. Harness control, worker, and eval set `GATEWAY_URL` to the same address.
+Projector has no dedicated Ingress policy. Client namespace `acme` cannot reach the gateway. The storefront example sets `knowledgeGateway: http://interface.foundations.svc:8080`. Harness control, worker, and eval set `GATEWAY_URL` to `http://semantic-gateway.foundations.svc:8080`.
 
 ## Versions
 

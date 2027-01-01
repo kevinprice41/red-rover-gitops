@@ -97,15 +97,16 @@ Prefix in the example overlay is `/red-rover/acme/primary/`. Full list is in [se
 | `monitoring-prometheus.observability.svc.cluster.local` | 9090 | Tempo metrics generator |
 | `collector-gateway.observability.svc.cluster.local` | 4317 | collector-agent |
 | `collector-gateway.observability.svc` | 4317 | storefront example |
-| `semantic-gateway.knowledge.svc` | 8080 | harness, storefront example |
-| `semantic-runtime.knowledge.svc` | 8080 | semantic gateway |
-| `litellm.inference.svc` | 4000 | harness control and worker |
-| `registry.agents.svc` | 8080 | harness control |
-| `session.agents.svc` | 8080 | harness control, orchestrator, worker |
-| `eval.agents.svc` | 8080 | harness control |
-| `harness.agents.svc` | 8080 | eval |
-| `document-hub.apps.svc` | 4177 | harness control and worker. No Deployment in this repository |
-| `mcp.apps.svc` | 8080 | harness worker. No Deployment in this repository |
+| `semantic-gateway.foundations.svc` | 8080 | harness |
+| `interface.foundations.svc` | 8080 | storefront example |
+| `semantic-runtime.foundations.svc` | 8080 | semantic gateway |
+| `litellm.foundations.svc` | 4000 | harness control and worker |
+| `registry.foundations.svc` | 8080 | harness control |
+| `session.foundations.svc` | 8080 | harness control, orchestrator, worker |
+| `eval.foundations.svc` | 8080 | harness control |
+| `harness.foundations.svc` | 8080 | eval |
+| `document-hub.foundations.svc` | 4177 | harness control and worker. No Deployment in this repository |
+| `mcp.acme.svc` | 8080 | harness worker. No Deployment in this repository |
 | `nats.data.svc.cluster.local` | 8222 | storefront ScaledObject example |
 
 ## Schedules

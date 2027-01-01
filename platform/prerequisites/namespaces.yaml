@@ -1,29 +1,10 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: apps
+  name: foundations
   labels:
     red-rover.io/metrics: "true"
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/audit: restricted
-    pod-security.kubernetes.io/warn: restricted
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: agents
-  labels:
-    red-rover.io/metrics: "true"
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/audit: restricted
-    pod-security.kubernetes.io/warn: restricted
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: inference
-  labels:
-    red-rover.io/metrics: "true"
+    red-rover.io/plane: foundations
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
@@ -102,13 +83,3 @@ metadata:
   name: clickhouse-operator
   labels:
     pod-security.kubernetes.io/enforce: baseline
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: knowledge
-  labels:
-    red-rover.io/metrics: "true"
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/audit: restricted
-    pod-security.kubernetes.io/warn: restricted

@@ -24,8 +24,8 @@ flowchart TB
 | --- | --- |
 | NATS | One JetStream node, cluster disabled, 20Gi `red-rover-gp3`, `max_payload` 1048576, HTTP monitor port 8222, Prometheus exporter and PodMonitor labeled `red-rover.io/metrics: "true"` |
 | ClickHouse | Operator plus installation `data`, one shard, one replica, 100Gi, native `BACKUP` disk `s3_backup` |
-| Knowledge | Three Deployments in `knowledge`. See [knowledge.md](knowledge.md) |
-| Harness | Six Deployments in `agents`. See [harness.md](harness.md) |
+| Knowledge | Three Deployments in `foundations`. See [knowledge.md](knowledge.md) |
+| Harness | Six Deployments in `foundations`. See [harness.md](harness.md) |
 
 NATS comment: products create streams. A three-node cluster waits on a third Availability Zone.
 
@@ -141,8 +141,8 @@ Velero writes Kubernetes metadata to prefix `velero/` of the backup bucket. Clic
 
 Namespace `data` has no default-deny NetworkPolicy in the example overlay. Policy `allow-data-clients` admits:
 
-- NATS 4222 from `apps` and `agents`
+- NATS 4222 from `foundations`
 - NATS 4222 and 8222 from `keda`
-- ClickHouse 9000 and 8123 from `observability`, `knowledge`, and `agents`
+- ClickHouse 9000 and 8123 from `observability` and `foundations`
 
 Policy `allow-data-s3` lets pods labeled `red-rover.io/aws-api: s3` egress DNS, ClickHouse 9000, Pod Identity, and TCP 443 to `0.0.0.0/0`.

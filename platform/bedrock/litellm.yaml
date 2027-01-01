@@ -7,7 +7,7 @@ spec:
   interval: 15m
   timeout: 10m
   releaseName: litellm
-  targetNamespace: inference
+  targetNamespace: foundations
   serviceAccountName: platform-helm
   chart:
     spec:

@@ -103,18 +103,13 @@ flowchart TB
     CH[ClickHouse]
   end
 
-  subgraph know [knowledge]
+  subgraph foundations [foundations]
     Proj[projector]
     Rt[semantic-runtime]
     KGw[semantic-gateway]
-  end
-
-  subgraph agents [agents]
     Harness[harness processes]
-  end
-
-  subgraph inf [inference]
     LLM[LiteLLM]
+    Iface[interface]
   end
 
   Src --> Helm
@@ -123,12 +118,12 @@ flowchart TB
   Helm --> data
   ALB[Public ALB class alb] --> KC[Keycloak]
   IALB[Internal ALB class alb-internal] --> Graf
-  Apps[namespace apps] --> Gw
-  Apps --> KGw
-  Apps --> NATS
+  Acme[namespace acme] --> Iface
+  Iface --> Hub[document-hub]
   Harness --> KGw
   Harness --> LLM
   KGw --> Rt
+  Hub --> Proj
   Gw --> Loki
   Gw --> Tempo
   Gw --> CH
@@ -137,7 +132,7 @@ flowchart TB
 
 CloudFormation already created the private cluster and the AWS foundations. Flux installs the controller Deployments and every platform workload on top of that.
 
-Harness processes run in namespace `agents`. There is no ScaledObject in `platform/`. The storefront example includes a ScaledObject shape that is not applied.
+Knowledge, harness, and LiteLLM run in namespace `foundations`. Client workloads run in `acme`. There is no ScaledObject in `platform/`. The storefront example includes a ScaledObject shape that is not applied.
 
 ## Node placement
 

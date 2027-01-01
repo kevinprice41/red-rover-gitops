@@ -49,10 +49,7 @@ Creates namespaces:
 
 | Namespace | Pod Security enforce | Metrics label |
 | --- | --- | --- |
-| `apps` | restricted, audit restricted, warn restricted | `red-rover.io/metrics: "true"` |
-| `agents` | restricted | yes |
-| `inference` | restricted | yes |
-| `knowledge` | restricted | yes |
+| `foundations` | restricted, audit restricted, warn restricted | `red-rover.io/metrics: "true"` |
 | `data` | baseline | yes |
 | `identity` | baseline | yes |
 | `observability` | baseline | yes |
@@ -66,7 +63,7 @@ Creates namespaces:
 
 ### environment-prerequisites
 
-Applies StorageClass `red-rover-gp3`, the NetworkPolicy set, ConfigMaps `clickhouse-export`, `clickhouse-backup`, `knowledge-storage`, and `harness`, and the nine Helm values ConfigMaps in `flux-system`.
+Applies namespaces `acme` and `acme-data`, StorageClass `red-rover-gp3`, the NetworkPolicy set, ConfigMaps `clickhouse-export`, `clickhouse-backup`, `knowledge-storage`, and `harness`, and the nine Helm values ConfigMaps in `flux-system`.
 
 ### services
 
@@ -90,7 +87,7 @@ Health checks on this wave:
 - CloudNativePG `Cluster/keycloak-db` in `identity`
 - `ClickHouseInstallation/data` in `data`
 - Job `clickhouse-migrate` in `data`
-- Deployments `projector`, `semantic-runtime`, and `semantic-gateway` in `knowledge`
+- Deployments `projector`, `semantic-runtime`, and `semantic-gateway` in `foundations`
 
 Harness Deployments, CronJobs, Ingress classes, dashboards, and rules are in the wave. They are not in the health-check list.
 
@@ -100,7 +97,7 @@ Installs HelmRelease `keycloak` into namespace `identity`, with `valuesFrom` Con
 
 ### bedrock
 
-Installs HelmRelease `litellm` into namespace `inference`, with `valuesFrom` ConfigMap `litellm-values`.
+Installs HelmRelease `litellm` into namespace `foundations`, with `valuesFrom` ConfigMap `litellm-values`.
 
 ### products
 

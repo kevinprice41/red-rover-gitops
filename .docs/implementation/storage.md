@@ -95,7 +95,7 @@ This repository does not name the mount bucket. Loki and Tempo name a telemetry 
 
 ## Velero schedule
 
-Schedule `cluster-metadata` runs at `0 7 * * *`. TTL `720h`. Included namespaces: `apps`, `data`, `identity`, `agents`, `inference`, `observability`, `knowledge`. Volume snapshots on. Node agent deployed with all-taint toleration.
+Schedule `cluster-metadata` runs at `0 7 * * *`. TTL `720h`. Included namespaces: `foundations`, `data`, `identity`, `acme`, `acme-data`, `observability`. Volume snapshots on. Node agent deployed with all-taint toleration.
 
 ## What stays out of ClickHouse
 

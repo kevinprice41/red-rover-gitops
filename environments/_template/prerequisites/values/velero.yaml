@@ -12,3 +12,13 @@ configuration:
       provider: aws
       config:
         region: us-east-1
+schedules:
+  cluster-metadata:
+    template:
+      includedNamespaces:
+        - foundations
+        - data
+        - identity
+        - <clientId>
+        - <clientId>-data
+        - observability

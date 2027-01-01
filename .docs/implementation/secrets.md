@@ -29,9 +29,8 @@ Source: `environments/acme-primary/secrets/external-secrets.yaml`. Refresh inter
 | `alertmanager-config` | `observability` | `/red-rover/acme/primary/observability/alertmanager` | `alertmanager.yaml` |
 | `clickhouse-users` | `data` | `/red-rover/acme/primary/data/clickhouse-users` | extract all keys |
 | `clickhouse-users` | `observability` | same | extract all keys |
-| `clickhouse-users` | `knowledge` | same | extract all keys |
-| `clickhouse-users` | `agents` | same | extract all keys |
-| `litellm` | `inference` | `/red-rover/acme/primary/inference/litellm` | `master-key` |
+| `clickhouse-users` | `foundations` | same | extract all keys |
+| `litellm` | `foundations` | `/red-rover/acme/primary/inference/litellm` | `master-key` |
 
 `clickhouse-users` is copied into four namespaces because ClickHouse, Grafana, the collector gateway, knowledge, and harness each mount the local Secret.
 
@@ -41,7 +40,7 @@ Source: `environments/acme-primary/secrets/external-secrets.yaml`. Refresh inter
 
 ## Product example
 
-The storefront example ExternalSecret extracts `/red-rover/acme/primary/apps/storefront` into Secret `storefront` in namespace `apps`. That object is not applied. `products/kustomization.yaml` is empty.
+The storefront example ExternalSecret extracts `/red-rover/acme/primary/apps/storefront` into Secret `storefront` in namespace `acme`. That object is not applied. `products/kustomization.yaml` is empty. The remote key path still contains `apps`.
 
 ## Who consumes each Secret
 

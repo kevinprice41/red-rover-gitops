@@ -1,5 +1,5 @@
 # Bedrock gateway. Service account model-gateway matches the Pod Identity
-# association in namespace inference. Invoke the application inference profile
+# association in namespace foundations. Invoke the application inference profile
 # ARNs from the bedrock stack, and send that stack's guardrail ARN and
 # published version on every call.
 replicaCount: 1

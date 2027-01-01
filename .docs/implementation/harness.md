@@ -1,22 +1,22 @@
 # Harness
 
-Namespace `agents` runs `harness`, `registry`, `session`, `orchestrator`, `worker`, and `eval`. All six use image `red-rover/harness:pin-at-release`. The process argument selects the role. Each Deployment has one replica. There is no ScaledObject in `platform/`.
+Namespace `foundations` runs `harness`, `registry`, `session`, `orchestrator`, `worker`, and `eval`. All six use image `red-rover/harness:pin-at-release`. The process argument selects the role. Each Deployment has one replica. There is no ScaledObject in `platform/`.
 
 Comment in `platform/instances/harness.yaml`: one replica of each control process. Workers scale later with KEDA. The evaluation service stores definitions and scores. Callers use the harness `/v1/evals` routes.
 
 ```mermaid
 flowchart LR
-  Caller["apps"]
-  Harness["harness.agents.svc:8080"]
+  Caller["foundations"]
+  Harness["harness.foundations.svc:8080"]
   Registry["registry"]
   Session["session"]
   Orch["orchestrator"]
   Worker["worker"]
   Eval["eval"]
-  GW["semantic-gateway.knowledge.svc:8080"]
-  Hub["document-hub.apps.svc:4177"]
-  MCP["mcp.apps.svc:8080"]
-  LLM["litellm.inference.svc:4000"]
+  GW["semantic-gateway.foundations.svc:8080"]
+  Hub["document-hub.foundations.svc:4177"]
+  MCP["mcp.acme.svc:8080"]
+  LLM["litellm.foundations.svc:4000"]
   CH["clickhouse-data.data"]
 
   Caller --> Harness
@@ -64,12 +64,12 @@ Each process has its own ServiceAccount. Token automount is false. Node selector
 | --- | --- |
 | `STORE_BACKEND` | `clickhouse` |
 | `REQUIRE_AUTH` | `true` |
-| `GATEWAY_URL` | `http://semantic-gateway.knowledge.svc:8080` |
-| `DOCUMENT_HUB_URL` | `http://document-hub.apps.svc:4177` |
-| `LITELLM_URL` | `http://litellm.inference.svc:4000` |
-| `REGISTRY_URL` | `http://registry.agents.svc:8080` |
-| `SESSION_URL` | `http://session.agents.svc:8080` |
-| `EVAL_URL` | `http://eval.agents.svc:8080` |
+| `GATEWAY_URL` | `http://semantic-gateway.foundations.svc:8080` |
+| `DOCUMENT_HUB_URL` | `http://document-hub.foundations.svc:4177` |
+| `LITELLM_URL` | `http://litellm.foundations.svc:4000` |
+| `REGISTRY_URL` | `http://registry.foundations.svc:8080` |
+| `SESSION_URL` | `http://session.foundations.svc:8080` |
+| `EVAL_URL` | `http://eval.foundations.svc:8080` |
 | `CLICKHOUSE_HOST` | `clickhouse-data.data.svc.cluster.local` |
 | `CLICKHOUSE_USER` | `agents_reader` |
 | `ENVIRONMENT_ID` | ConfigMap `harness` key `environmentId` |
@@ -77,7 +77,7 @@ Each process has its own ServiceAccount. Token automount is false. Node selector
 
 ### registry, session, orchestrator
 
-All three set `STORE_BACKEND=clickhouse`, host `clickhouse-data.data.svc.cluster.local`, user `agents_writer`. Orchestrator also sets `SESSION_URL=http://session.agents.svc:8080`.
+All three set `STORE_BACKEND=clickhouse`, host `clickhouse-data.data.svc.cluster.local`, user `agents_writer`. Orchestrator also sets `SESSION_URL=http://session.foundations.svc:8080`.
 
 ### worker
 
@@ -85,11 +85,11 @@ Worker does not set ClickHouse credentials or `STORE_BACKEND`. It sets:
 
 | Env | Value |
 | --- | --- |
-| `GATEWAY_URL` | `http://semantic-gateway.knowledge.svc:8080` |
-| `DOCUMENT_HUB_URL` | `http://document-hub.apps.svc:4177` |
-| `LITELLM_URL` | `http://litellm.inference.svc:4000` |
-| `SESSION_URL` | `http://session.agents.svc:8080` |
-| `MCP_BASE_URL` | `http://mcp.apps.svc:8080` |
+| `GATEWAY_URL` | `http://semantic-gateway.foundations.svc:8080` |
+| `DOCUMENT_HUB_URL` | `http://document-hub.foundations.svc:4177` |
+| `LITELLM_URL` | `http://litellm.foundations.svc:4000` |
+| `SESSION_URL` | `http://session.foundations.svc:8080` |
+| `MCP_BASE_URL` | `http://mcp.acme.svc:8080` |
 
 ### eval
 
@@ -97,14 +97,14 @@ Worker does not set ClickHouse credentials or `STORE_BACKEND`. It sets:
 | --- | --- |
 | `STORE_BACKEND` | `clickhouse` |
 | `REQUIRE_AUTH` | `true` |
-| `HARNESS_URL` | `http://harness.agents.svc:8080` |
-| `GATEWAY_URL` | `http://semantic-gateway.knowledge.svc:8080` |
+| `HARNESS_URL` | `http://harness.foundations.svc:8080` |
+| `GATEWAY_URL` | `http://semantic-gateway.foundations.svc:8080` |
 | `CLICKHOUSE_HOST` | `clickhouse-data.data.svc.cluster.local` |
 | `CLICKHOUSE_USER` | `evals_writer` |
 | `ENVIRONMENT_ID` | ConfigMap `harness` key `environmentId` |
 | `ISSUER_URL` | ConfigMap `harness` key `issuerUrl` |
 
-Passwords come from Secret `clickhouse-users` projected into namespace `agents`.
+Passwords come from Secret `clickhouse-users` projected into namespace `foundations`.
 
 ## ConfigMap `harness`
 
@@ -133,26 +133,26 @@ The `instances` wave includes these Deployments. They are not in the health-chec
 
 ## Network
 
-Namespace `agents` default-denies Ingress and Egress.
+Namespace `foundations` default-denies Ingress and Egress.
 
-`allow-agent-calls` egress:
+Foundations egress from `allow-dns-identity-and-vpc`:
 
 - DNS in `kube-system`
-- `apps` TCP 8080 and 4177
-- `inference` TCP 4000
+- Pod Identity
+- TCP 443 to `10.64.0.0/16`
 - `data` TCP 4222, 8123, and 9000
-- `observability` TCP 4317
-- `knowledge` TCP 8080
-- other pods in `agents` TCP 8080
+- `observability` TCP 4317 and 4318
+- `identity` TCP 8080
+- other foundations pods TCP 8080, 4177, and 4000
 
-`allow-harness-ingress` admits TCP 8080 from `apps`, from other pods in `agents`, and from `observability`.
+`allow-worker-to-mcp` lets worker pods egress to `acme` on TCP 8080.
 
-`apps` policy `allow-app-peers` admits TCP 8080 and 4177 from `agents`.
+`allow-harness-ingress` admits TCP 8080 from other foundations pods and from `observability`. Client namespace `acme` cannot reach harness control.
 
 ## Versions and products
 
 `versions.yaml` does not list the harness image.
 
-The storefront contract example includes ScaledObject `storefront-consumer` in namespace `agents` targeting a Deployment named `storefront-consumer`. That Deployment is not in this repository. KEDA is installed. Product ScaledObjects are not applied.
+The storefront contract example includes ScaledObject `storefront-consumer` in namespace `acme` targeting a Deployment named `storefront-consumer`. That Deployment is not in this repository. KEDA is installed. Product ScaledObjects are not applied.
 
 There is no OpenShell HelmRelease in this repository.
