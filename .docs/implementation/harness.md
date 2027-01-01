@@ -17,6 +17,8 @@ flowchart LR
   Hub["document-hub.foundations.svc:4177"]
   MCP["mcp.acme.svc:8080"]
   LLM["litellm.foundations.svc:4000"]
+  RBAC["rbac.foundations.svc:8080"]
+  KC["Keycloak JWKS"]
   CH["clickhouse-data.data"]
 
   Caller --> Harness
@@ -26,14 +28,18 @@ flowchart LR
   Harness --> GW
   Harness --> Hub
   Harness --> LLM
+  Harness --> RBAC
+  Harness -->|"JWKS"| KC
   Orch --> Session
   Worker --> GW
   Worker --> Hub
   Worker --> LLM
   Worker --> Session
   Worker --> MCP
+  Worker --> RBAC
   Eval --> Harness
   Eval --> GW
+  Eval --> RBAC
   Registry --> CH
   Session --> CH
   Orch --> CH
@@ -58,6 +64,8 @@ Each process has its own ServiceAccount. Token automount is false. Node selector
 
 ## Environment by process
 
+Every harness process sets `REQUIRE_AUTH=true`, `ISSUER_URL`, `JWKS_URL`, and `RBAC_URL`. Issuer, JWKS, and RBAC values come from ConfigMap `harness`.
+
 ### harness control
 
 | Env | Value |
@@ -74,10 +82,12 @@ Each process has its own ServiceAccount. Token automount is false. Node selector
 | `CLICKHOUSE_USER` | `agents_reader` |
 | `ENVIRONMENT_ID` | ConfigMap `harness` key `environmentId` |
 | `ISSUER_URL` | ConfigMap `harness` key `issuerUrl` |
+| `JWKS_URL` | ConfigMap `harness` key `jwksUrl` |
+| `RBAC_URL` | ConfigMap `harness` key `rbacUrl` |
 
 ### registry, session, orchestrator
 
-All three set `STORE_BACKEND=clickhouse`, host `clickhouse-data.data.svc.cluster.local`, user `agents_writer`. Orchestrator also sets `SESSION_URL=http://session.foundations.svc:8080`.
+All three set `STORE_BACKEND=clickhouse`, host `clickhouse-data.data.svc.cluster.local`, user `agents_writer`, `REQUIRE_AUTH=true`, `ISSUER_URL`, `JWKS_URL`, `TOKEN_AUDIENCE=agent-harness`, and `RBAC_URL`. Orchestrator also sets `SESSION_URL=http://session.foundations.svc:8080`.
 
 ### worker
 
@@ -85,11 +95,16 @@ Worker does not set ClickHouse credentials or `STORE_BACKEND`. It sets:
 
 | Env | Value |
 | --- | --- |
+| `REQUIRE_AUTH` | `true` |
 | `GATEWAY_URL` | `http://semantic-gateway.foundations.svc:8080` |
 | `DOCUMENT_HUB_URL` | `http://document-hub.foundations.svc:4177` |
 | `LITELLM_URL` | `http://litellm.foundations.svc:4000` |
 | `SESSION_URL` | `http://session.foundations.svc:8080` |
 | `MCP_BASE_URL` | `http://mcp.acme.svc:8080` |
+| `ISSUER_URL` | ConfigMap `harness` key `issuerUrl` |
+| `JWKS_URL` | ConfigMap `harness` key `jwksUrl` |
+| `TOKEN_AUDIENCE` | `agent-harness` |
+| `RBAC_URL` | ConfigMap `harness` key `rbacUrl` |
 
 ### eval
 
@@ -103,6 +118,8 @@ Worker does not set ClickHouse credentials or `STORE_BACKEND`. It sets:
 | `CLICKHOUSE_USER` | `evals_writer` |
 | `ENVIRONMENT_ID` | ConfigMap `harness` key `environmentId` |
 | `ISSUER_URL` | ConfigMap `harness` key `issuerUrl` |
+| `JWKS_URL` | ConfigMap `harness` key `jwksUrl` |
+| `RBAC_URL` | ConfigMap `harness` key `rbacUrl` |
 
 Passwords come from Secret `clickhouse-users` projected into namespace `foundations`.
 
@@ -114,7 +131,9 @@ Passwords come from Secret `clickhouse-users` projected into namespace `foundati
 | --- | --- |
 | `clientId` | `acme` |
 | `environmentId` | `acme-primary` |
-| `issuerUrl` | `https://auth.REPLACE_WITH_ENVIRONMENT_DOMAIN/realms/red-rover` |
+| `issuerUrl` | `https://auth.primary.acme.platform.example/realms/red-rover` |
+| `jwksUrl` | `http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs` |
+| `rbacUrl` | `http://rbac.foundations.svc:8080` |
 
 ## Schema
 

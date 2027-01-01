@@ -17,7 +17,7 @@ This repository is the desired state for a tenant EKS cluster. Flux reconciles `
 | [observability.md](observability.md) | Collectors, Prometheus, Loki, Tempo, Grafana, alerts, dashboards |
 | [storage.md](storage.md) | StorageClass, volumes, buckets named by overlays |
 | [data-plane.md](data-plane.md) | NATS, ClickHouse users, migrations, backup, export |
-| [identity.md](identity.md) | Keycloak, Keycloak database, Grafana OAuth, LiteLLM |
+| [identity.md](identity.md) | Keycloak, realm import, Keycloak database, RBAC, Grafana OAuth, LiteLLM |
 | [knowledge.md](knowledge.md) | Projector, semantic runtime, semantic gateway |
 | [harness.md](harness.md) | Control, registry, session, orchestrator, worker, eval |
 | [network-policy.md](network-policy.md) | Every NetworkPolicy in the example overlay |
@@ -35,14 +35,14 @@ This repository is the desired state for a tenant EKS cluster. Flux reconciles `
 | `environments/<id>/products/` | Product attach point. Example overlay currently has `resources: []` |
 | `platform/prerequisites/` | Eleven namespaces |
 | `platform/services/` | Fifteen HelmReleases for controllers, observability, NATS, and operators |
-| `platform/instances/` | Ingress classes, ClickHouse, migrate Job, export and backup CronJobs, knowledge, harness, Keycloak database, dashboards, rules |
-| `platform/identity/` | Keycloak HelmRelease |
+| `platform/instances/` | Ingress classes, ClickHouse, migrate Job, export and backup CronJobs, knowledge, harness, rbac, Keycloak database, dashboards, rules |
+| `platform/identity/` | Keycloak HelmRelease and realm import ConfigMap |
 | `platform/bedrock/` | LiteLLM HelmRelease |
 | `platform/private-ca/` | cert-manager and aws-privateca-issuer. Present in Git. Not attached to `acme-primary` |
 | `charts/<name>/` | Wrapper with `Chart.yaml` and `values.yaml` only |
-| `versions.yaml` | Upstream chart and image catalog. Versions are `pin-at-release` |
+| `versions.yaml` | Upstream chart and image catalog. Keycloak is `26.8.4`. Other versions are `pin-at-release` |
 | `.github/workflows/` | Pull-request parse check, platform-release contract, product-promotion contract |
-| `scripts/check-manifests.py` | YAML parse and leftover-name check used by CI |
+| `scripts/check-manifests.py` | YAML parse, leftover-name check, and auth-contract check used by CI |
 
 ## How it works
 
@@ -90,6 +90,8 @@ Knowledge Deployments: `projector`, `semantic-runtime`, `semantic-gateway`. Imag
 
 Harness Deployments: `harness`, `registry`, `session`, `orchestrator`, `worker`, `eval`. Image: `red-rover/harness:pin-at-release`. Process argument selects the role.
 
+RBAC Deployment: `rbac`. Image: `red-rover/rbac:pin-at-release`. Namespace `foundations`. Service `rbac.foundations.svc:8080`.
+
 Secrets come from AWS Secrets Manager through External Secrets. The example tenant uses `/red-rover/acme/primary/...`.
 
 The example record is client `acme`, environment `primary`. Cluster name `red-rover-acme-primary`. Domain `primary.acme.platform.example`. Auth host `auth.primary.acme.platform.example`. Grafana host `grafana.internal.primary.acme.platform.example`.
@@ -98,18 +100,20 @@ ConfigMaps `harness` and `knowledge-storage` set `environmentId: acme-primary`. 
 
 Harness manifests set `DOCUMENT_HUB_URL` to `http://document-hub.foundations.svc:4177` and worker `MCP_BASE_URL` to `http://mcp.acme.svc:8080`. This repository has no `document-hub` or `mcp` Deployment.
 
+Issuer URL on `acme-primary` is `https://auth.primary.acme.platform.example/realms/red-rover`. JWKS URL is `http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs`. RBAC URL is `http://rbac.foundations.svc:8080`. Semantic gateway and every harness process set `REQUIRE_AUTH=true`. Projector and semantic runtime set `REQUIRE_AUTH=false`.
+
 ## Current limits
 
 - Chart wrappers have `Chart.yaml` and `values.yaml` only. They have no `templates/` and no `dependencies`. A HelmRelease that points at `./charts/<name>` cannot install until a release vendors the upstream chart.
-- `versions.yaml` pins every chart, Flux, and listed image at `pin-at-release`.
-- `acme-primary` still contains `REPLACE_*` values. Knowledge and harness issuer URLs still use `auth.REPLACE_WITH_ENVIRONMENT_DOMAIN`.
+- `versions.yaml` pins Keycloak at `26.8.4`. Other charts, Flux, and listed images stay at `pin-at-release`.
+- `acme-primary` still contains `REPLACE_*` values for buckets, certificates, zone ids, VPC id, and the storage key. Knowledge and harness issuer URLs use `auth.primary.acme.platform.example`.
 - `environments/acme-primary/products/kustomization.yaml` has `resources: []`.
 - The storefront example HelmRelease points at `./environments/acme-primary/products/storefront/chart`, which is not in the tree.
 - `platform-helm` is a ServiceAccount. Git contains no Role or ClusterRole for it.
-- `versions.yaml` lists images `clickhouse-export` and `graph`. The harness image is absent. Grafana is pinned only in the monitoring overlay.
+- `versions.yaml` lists images `clickhouse-export`, `graph`, and `rbac`. The harness image is absent. Grafana is pinned only in the monitoring overlay.
 - The optional `private-ca` wave is not attached to `acme-primary`. In-cluster OTLP stays plaintext.
 - `platform-release.yaml` and `product-promotion.yaml` echo contracts. They do not vendor charts, push images, or open promotion pull requests.
-- CI parses YAML and rejects a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`. It does not run kubeconform or helm lint.
+- CI parses YAML, rejects a leftover prior-product name in `.yaml`, `.yml`, `.md`, `CODEOWNERS`, and `.gitignore`, and checks the auth contract: Keycloak `26.8.4`, realm import, rbac manifests, JWKS and RBAC URLs, ClickHouse `rbac`, identity ingress from `foundations` and `observability`, and backup including `rbac`. It does not run kubeconform or helm lint.
 - No Flux Kustomization path is `./clusters/...`. Wave objects under `clusters/acme-primary/flux-system/` are applied at bootstrap. Later edits to that directory are not reconciled by the current wave list.
 - CloudFormation in `red-rover-platform` currently emits Pod Identity for the load balancer controller, Velero, knowledge ServiceAccounts, Bedrock `model-gateway`, CSI drivers, and named solution ServiceAccounts. It does not emit GitHub OIDC, the image-publisher role, the GitOps access entry, the deploy-key secret, or Pod Identity for `external-dns`, `external-secrets`, `loki`, `tempo`, `clickhouse`, or `clickhouse-export`.
 
@@ -118,6 +122,7 @@ Harness manifests set `DOCUMENT_HUB_URL` to `http://document-hub.foundations.svc
 - Waves: `clusters/acme-primary/flux-system/kustomizations.yaml`
 - Services: `platform/services/`
 - Instances: `platform/instances/`
+- Identity: `platform/identity/`
 - Environment overlay: `environments/acme-primary/`
 - Catalog: `versions.yaml`
 - CI: `.github/workflows/pull-request-checks.yaml`

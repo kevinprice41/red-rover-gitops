@@ -38,8 +38,7 @@ ConfigMaps `harness` and `knowledge-storage` set `environmentId: acme-primary`. 
 | `prerequisites/storage-class.yaml` | `REPLACE_WITH_EKS_STORAGE_KEY_ARN` |
 | `prerequisites/clickhouse-export-config.yaml` | `REPLACE_WITH_ENVIRONMENT_BUCKET` |
 | `prerequisites/clickhouse-backup-config.yaml` | `REPLACE_WITH_BACKUP_BUCKET` |
-| `prerequisites/knowledge-storage-config.yaml` | `REPLACE_WITH_FOUNDATION_DOCS_BUCKET`, `REPLACE_WITH_PRODUCT_DOCS_BUCKET`, `REPLACE_ACCOUNT`, `REPLACE_WITH_ENVIRONMENT_DOMAIN` |
-| `prerequisites/harness-config.yaml` | `REPLACE_WITH_ENVIRONMENT_DOMAIN` |
+| `prerequisites/knowledge-storage-config.yaml` | `REPLACE_WITH_FOUNDATION_DOCS_BUCKET`, `REPLACE_WITH_PRODUCT_DOCS_BUCKET`, `REPLACE_ACCOUNT` |
 
 Chart default values for Loki and Tempo still contain `REPLACE_WITH_TELEMETRY_BUCKET`. Chart default values for Velero still contain `REPLACE_WITH_BACKUP_BUCKET`.
 
@@ -47,10 +46,10 @@ Chart default values for Loki and Tempo still contain `REPLACE_WITH_TELEMETRY_BU
 
 | Item | Current value |
 | --- | --- |
-| Chart versions in `versions.yaml` | `pin-at-release` |
+| Chart versions in `versions.yaml` | `pin-at-release`, except Keycloak `26.8.4` |
 | Flux version | `pin-at-release` |
 | Chart wrapper version | `0.0.0-review` |
-| Chart `appVersion` | `pin-at-release` |
+| Chart `appVersion` | `pin-at-release`, except Keycloak `26.8.4` |
 | Knowledge `embeddingModel` | `pin-at-release` |
 | Storefront digest | `sha256:replace-with-published-digest` |
 
@@ -65,7 +64,7 @@ Prefix in the example overlay is `/red-rover/acme/primary/`. Full list is in [se
 | `/red-rover/acme/primary/identity/grafana-oauth` | Grafana OAuth client secret |
 | `/red-rover/acme/primary/observability/grafana-admin` | Grafana admin |
 | `/red-rover/acme/primary/observability/alertmanager` | Alertmanager config |
-| `/red-rover/acme/primary/data/clickhouse-users` | ClickHouse users |
+| `/red-rover/acme/primary/data/clickhouse-users` | ClickHouse users, including `rbac_writer` and `rbac_reader` |
 | `/red-rover/acme/primary/inference/litellm` | LiteLLM master key |
 | `/red-rover/acme/primary/gitops/github-status-token` | Flux GitHub status |
 | `/red-rover/acme/primary/apps/storefront` | Storefront example only |
@@ -77,6 +76,7 @@ Prefix in the example overlay is `/red-rover/acme/primary/`. Full list is in [se
 | --- | --- |
 | `red-rover/graph:pin-at-release` | Knowledge Deployments |
 | `red-rover/harness:pin-at-release` | Harness Deployments |
+| `red-rover/rbac:pin-at-release` | RBAC Deployment |
 | `red-rover/clickhouse-export:pin-at-release` | ClickHouse export, backup, restore rehearsal, migrate |
 | `123456789012.dkr.ecr.us-east-1.amazonaws.com/red-rover/acme/primary/platform/grafana:pin-at-release` | Monitoring overlay |
 | `123456789012.dkr.ecr.us-east-1.amazonaws.com/red-rover/acme/primary/app` digest placeholder | Storefront example |
@@ -84,20 +84,22 @@ Prefix in the example overlay is `/red-rover/acme/primary/`. Full list is in [se
 | `otel/opentelemetry-collector-contrib` | Collector chart values |
 | `velero/velero-plugin-for-aws:pin-at-release` | Velero init container |
 
-`versions.yaml` lists `red-rover/clickhouse-export` and `red-rover/graph`. It does not list `red-rover/harness` or Grafana.
+`versions.yaml` lists `red-rover/clickhouse-export`, `red-rover/graph`, and `red-rover/rbac`. It does not list `red-rover/harness` or Grafana.
 
 ## In-cluster DNS names used by manifests
 
 | Name | Port | Used by |
 | --- | --- | --- |
-| `clickhouse-data.data.svc.cluster.local` | 9000 in workload manifests. NetworkPolicy also allows 8123 | Grafana, collectors, knowledge, harness, migrate, export, and backup use host `clickhouse-data.data.svc.cluster.local`. Those manifests name port 9000 or omit the port. Port 8123 appears only in NetworkPolicy |
+| `clickhouse-data.data.svc.cluster.local` | 9000 in workload manifests. NetworkPolicy also allows 8123 | Grafana, collectors, knowledge, harness, rbac, migrate, export, and backup use host `clickhouse-data.data.svc.cluster.local`. Those manifests name port 9000 or omit the port. Port 8123 appears only in NetworkPolicy |
 | `keycloak-db-rw.identity.svc.cluster.local` | 5432 | Keycloak |
+| `keycloak.identity.svc` | 8080 | JWKS for gateway, harness, and rbac |
 | `loki-gateway.observability.svc.cluster.local` | HTTP | Grafana, collector gateway |
 | `tempo.observability.svc.cluster.local` | 3200 query, 4317 OTLP | Grafana, collector gateway |
 | `monitoring-prometheus.observability.svc.cluster.local` | 9090 | Tempo metrics generator |
 | `collector-gateway.observability.svc.cluster.local` | 4317 | collector-agent |
 | `collector-gateway.observability.svc` | 4317 | storefront example |
 | `semantic-gateway.foundations.svc` | 8080 | harness |
+| `rbac.foundations.svc` | 8080 | semantic gateway, harness, and `acme` |
 | `interface.foundations.svc` | 8080 | storefront example |
 | `semantic-runtime.foundations.svc` | 8080 | semantic gateway |
 | `litellm.foundations.svc` | 4000 | harness control and worker |

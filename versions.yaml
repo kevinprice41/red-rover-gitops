@@ -73,7 +73,7 @@ spec:
     keycloak:
       repository: https://codecentric.github.io/helm-charts
       name: keycloakx
-      version: pin-at-release
+      version: 26.8.4
     cert-manager:
       repository: https://charts.jetstack.io
       name: cert-manager
@@ -94,4 +94,8 @@ spec:
     graph:
       name: red-rover/graph
       contents: Projector, semantic runtime, and semantic gateway. The process argument selects the role. Argument rebuild walks the document buckets while the projector Deployment is scaled to zero.
+      version: pin-at-release
+    rbac:
+      name: red-rover/rbac
+      contents: Grant catalog and access resolve. Writes ClickHouse database rbac as rbac_writer.
       version: pin-at-release

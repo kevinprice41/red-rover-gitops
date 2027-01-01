@@ -32,7 +32,7 @@ Source: `environments/acme-primary/secrets/external-secrets.yaml`. Refresh inter
 | `clickhouse-users` | `foundations` | same | extract all keys |
 | `litellm` | `foundations` | `/red-rover/acme/primary/inference/litellm` | `master-key` |
 
-`clickhouse-users` is copied into four namespaces because ClickHouse, Grafana, the collector gateway, knowledge, and harness each mount the local Secret.
+`clickhouse-users` is copied into three namespaces because ClickHouse, Grafana, the collector gateway, knowledge, harness, and rbac each mount the local Secret. Remote keys include `rbac_writer` and `rbac_reader`. Foundations pods read `rbac_writer`.
 
 ## GitHub status token
 
@@ -51,7 +51,7 @@ The storefront example ExternalSecret extracts `/red-rover/acme/primary/apps/sto
 | `grafana-admin` | Grafana admin user |
 | `grafana-oauth` | Grafana OAuth client secret file mount |
 | `alertmanager-config` | Alertmanager `configSecret` |
-| `clickhouse-users` | ClickHouseInstallation user passwords, collector gateway, Grafana, knowledge, harness, migrate, export, backup |
+| `clickhouse-users` | ClickHouseInstallation user passwords, collector gateway, Grafana, knowledge, harness, rbac, migrate, export, backup |
 | `litellm` | LiteLLM master key |
 | `github-status-token` | Flux GitHub Provider |
 | `gitops-git-read` | `GitRepository/gitops`. Seeded by the runner. Not an ExternalSecret in Git |

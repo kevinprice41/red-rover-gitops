@@ -6,4 +6,6 @@ metadata:
 data:
   clientId: <client>
   environmentId: <client>-<environment>
-  issuerUrl: https://auth.REPLACE_WITH_ENVIRONMENT_DOMAIN/realms/red-rover
+  issuerUrl: https://auth.<environmentDomain>/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  rbacUrl: http://rbac.foundations.svc:8080

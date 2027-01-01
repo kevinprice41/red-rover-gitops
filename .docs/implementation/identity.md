@@ -6,13 +6,20 @@ flowchart LR
   ALB["Public ALB class alb"]
   KC["Keycloak auth.primary.acme.platform.example"]
   PG["keycloak-db"]
+  Realm["realm-red-rover"]
   Graf["Grafana"]
+  RBAC["rbac.foundations.svc:8080"]
+  Callers["gateway and harness"]
   LLM["LiteLLM foundations:4000"]
   BR["Bedrock"]
 
   User --> ALB --> KC
   KC --> PG
+  Realm --> KC
   Graf -->|"OAuth"| KC
+  Callers -->|"JWKS"| KC
+  Callers --> RBAC
+  RBAC -->|"JWKS"| KC
   LLM --> BR
 ```
 
@@ -45,11 +52,14 @@ Secret `keycloak-db` is projected from `/red-rover/acme/primary/identity/keycloa
 
 HelmRelease `keycloak` is in the `identity` wave and depends on `instances`. Target namespace `identity`. Timeout 15m. Values come from ConfigMap `keycloak-values`.
 
+`versions.yaml` pins chart `keycloakx` at `26.8.4`. Chart `charts/keycloak/Chart.yaml` sets `appVersion: 26.8.4`. Chart values set image tag `"26.8.4"`.
+
 Chart `charts/keycloak/values.yaml`:
 
 - codecentric keycloakx
 - one replica
-- command `/opt/keycloak/bin/kc.sh start`
+- command `/opt/keycloak/bin/kc.sh start --import-realm`
+- volume `realm-red-rover` from ConfigMap `realm-red-rover`, mounted read-only at `/opt/keycloak/data/import`
 - `KC_PROXY_HEADERS=xforwarded`
 - `KC_HTTP_ENABLED=true`
 - `KC_HOSTNAME_STRICT=true`
@@ -69,15 +79,84 @@ ExternalSecrets project:
 - `/red-rover/acme/primary/identity/keycloak-admin`
 - `/red-rover/acme/primary/identity/grafana-oauth`
 
-This repository does not contain a realm import file. Realm `red-rover` is named by issuer URLs in Grafana, knowledge, and harness ConfigMaps.
+## Realm import
 
-NetworkPolicy `allow-identity-clients` admits TCP 8080 from CIDR `10.64.0.0/16` and from namespaces `foundations` and `observability`.
+Source: `platform/identity/realm-red-rover.yaml`. Included by `platform/identity/kustomization.yaml` with the Keycloak HelmRelease.
+
+ConfigMap `realm-red-rover` in namespace `identity` holds `red-rover-realm.json`. Keycloak imports every `*-realm.json` file from `/opt/keycloak/data/import`.
+
+| Field | Current value |
+| --- | --- |
+| Realm | `red-rover` |
+| Enabled | true |
+| `sslRequired` | `external` |
+| Registration | false |
+| Login with email | true |
+| Duplicate emails | false |
+| Reset password | true |
+| Edit username | false |
+| Users | `[]` |
+| Groups | `grafana-admins`, `grafana-editors` |
+
+Comment: users are created in Keycloak, not imported here. Groups here are sign-in groups only. Grant bundles live in ClickHouse `rbac`.
+
+Clients:
+
+| Client | Public | Standard flow | Direct access grants | Redirects |
+| --- | --- | --- | --- | --- |
+| `document-hub` | true | true | true | `*` |
+| `semantic-gateway` | true | true | true | `*` |
+| `agent-harness` | true | true | true | `*` |
+| `rbac` | true | true | true | `*` |
+| `grafana` | false | true | false | `https://grafana.internal.primary.acme.platform.example/*` |
+
+Each client maps user attribute `environment` to claim `environment` on the ID token, access token, and userinfo. Each public client also maps its own audience and audience `rbac` onto the access token. Grafana maps audience `grafana`. Public clients set PKCE method `S256`.
+
+NetworkPolicy `allow-identity-clients` admits TCP 8080 from namespaces `foundations` and `observability`.
 
 ## Grafana sign-in
 
 Grafana OAuth URLs in the monitoring overlay use realm `red-rover` on `auth.primary.acme.platform.example`. Anonymous access is off in `charts/monitoring/values.yaml`. The OAuth client secret is Secret `grafana-oauth`. Group mapping is in [observability.md](observability.md).
 
-Knowledge and harness ConfigMaps still set issuer URL `https://auth.REPLACE_WITH_ENVIRONMENT_DOMAIN/realms/red-rover`. Grafana overlay already uses the example domain.
+Knowledge ConfigMap `knowledge-storage`, harness ConfigMap `harness`, and RBAC ConfigMap `rbac` set issuer URL `https://auth.primary.acme.platform.example/realms/red-rover` and JWKS URL `http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs`. Grafana overlay uses the same example domain.
+
+## RBAC
+
+Source: `platform/instances/rbac.yaml`. Applied in the `instances` wave. Namespace `foundations`. Image `red-rover/rbac:pin-at-release`. One replica. ServiceAccount `rbac`. Token automount is false.
+
+Comment: image comes from the `red-rover-rbac` promotion path.
+
+ConfigMap `rbac` in `foundations`:
+
+| Key | Current value |
+| --- | --- |
+| `issuerUrl` | `https://auth.primary.acme.platform.example/realms/red-rover` |
+| `jwksUrl` | `http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs` |
+| `clickhouseHost` | `clickhouse-data.data.svc.cluster.local` |
+| `bootstrapAdmins` | `user-187` |
+| `rbacUrl` | `http://rbac.foundations.svc:8080` |
+
+Process env:
+
+| Env | Value |
+| --- | --- |
+| `REQUIRE_AUTH` | `true` |
+| `ISSUER_URL` | ConfigMap `rbac` key `issuerUrl` |
+| `JWKS_URL` | ConfigMap `rbac` key `jwksUrl` |
+| `TOKEN_AUDIENCE` | `rbac` |
+| `STORE_BACKEND` | `clickhouse` |
+| `CLICKHOUSE_HOST` | ConfigMap `rbac` key `clickhouseHost` |
+| `CLICKHOUSE_USER` | `rbac_writer` |
+| `CLICKHOUSE_PASSWORD` | Secret `clickhouse-users` key `rbac_writer` |
+| `RBAC_BOOTSTRAP_ADMINS` | ConfigMap `rbac` key `bootstrapAdmins` |
+
+Pod shape matches the other foundations processes: node selector `workload: app`, user 65534, non-root, RuntimeDefault seccomp, drop all capabilities, read-only root, emptyDir `/tmp`, port 8080, readiness `/readyz`, liveness `/healthz`. Requests 50m CPU and 128Mi. Labels `app.kubernetes.io/name: rbac`, `app.kubernetes.io/part-of: rbac`, `red-rover.io/component: rbac`. ClusterIP Service `rbac` on 8080.
+
+ClickHouse database `rbac` is created by migrate files `011` through `013`. Seed rows cover roles, groups, and group grants. User rows stay empty. Details in [data-plane.md](data-plane.md).
+
+NetworkPolicy `allow-rbac-ingress` admits TCP 8080 from other foundations pods, from `observability`, and from `acme`. `allow-rbac-egress` allows DNS, ClickHouse 8123 and 9000, identity 8080, and OTLP 4317 and 4318.
+
+Gateway and harness ConfigMaps set `rbacUrl: http://rbac.foundations.svc:8080`. Semantic gateway sets `REQUIRE_AUTH=true` and reads `JWKS_URL` and `RBAC_URL`. Projector and semantic runtime set `REQUIRE_AUTH=false`. All six harness processes set `REQUIRE_AUTH=true`, `JWKS_URL`, and `RBAC_URL`.
 
 ## LiteLLM
 

@@ -3,4 +3,4 @@ name: keycloak
 description: Review wrapper. The GitHub Actions release workflow vendors the upstream chart named in versions.yaml and rewrites images to the environment ECR.
 type: application
 version: 0.0.0-review
-appVersion: pin-at-release
+appVersion: 26.8.4

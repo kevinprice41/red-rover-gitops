@@ -39,7 +39,7 @@ Every platform HelmRelease:
 | `cert-manager` | `charts/cert-manager` | `cert-manager` | 10m | no | none | wave unwired |
 | `aws-privateca-issuer` | `charts/aws-privateca-issuer` | `cert-manager` | 10m | yes | `cert-manager` | wave unwired |
 
-`versions.yaml` names the upstream chart for each of these. Versions are `pin-at-release`. Flux version is `pin-at-release`. Image entries are `clickhouse-export` and `graph`.
+`versions.yaml` names the upstream chart for each of these. Chart versions are `pin-at-release`, except Keycloak `26.8.4`. Flux version is `pin-at-release`. Image entries are `clickhouse-export`, `graph`, and `rbac`.
 
 ## Chart values that matter
 
@@ -60,7 +60,7 @@ Every platform HelmRelease:
 | `nats` | JetStream on, cluster off, 20Gi, one replica. Details in [data-plane.md](data-plane.md) |
 | `clickhouse-operator` | `workload: system` |
 | `cloudnative-pg` | `clusterWide: true`, `workload: system` |
-| `keycloak` | codecentric keycloakx, one replica, `kc.sh start`, chart Ingress disabled. Overlay enables Ingress |
+| `keycloak` | codecentric keycloakx, one replica, image tag `26.8.4`, `kc.sh start --import-realm`, realm ConfigMap mounted at `/opt/keycloak/data/import`, chart Ingress disabled. Overlay enables Ingress |
 | `litellm` | one replica, ServiceAccount `model-gateway`, ClusterIP port 4000, `db.deployStandalone: false` |
 | `cert-manager` | CRDs on, one replica each for controller, webhook, cainjector. Comment: in-cluster OTLP stays plaintext until this wave is on |
 | `aws-privateca-issuer` | ServiceAccount `aws-privateca-issuer`. Overlay supplies issuer ARN |
@@ -76,10 +76,18 @@ Every platform HelmRelease:
 | `clickhouse-backup.yaml` | `data` | CronJobs `clickhouse-backup` and `clickhouse-restore-rehearsal` |
 | `knowledge.yaml` | `foundations` and `acme` | Three ServiceAccounts, three Deployments, three Services, PodMonitor, Role and RoleBinding `knowledge-runtime-observe` |
 | `harness.yaml` | `foundations` | Six ServiceAccounts, six Deployments, six Services, PodMonitor |
+| `rbac.yaml` | `foundations` | ServiceAccount, ConfigMap, Deployment, and Service `rbac` |
 | `interface.yaml` | `foundations` | Service `interface` selecting `document-hub` |
 | `keycloak-db.yaml` | `identity` | CloudNativePG Cluster `keycloak-db` |
 | `dashboards.yaml` | `observability` | ConfigMaps `dashboard-offer-request` and `dashboard-audit` |
 | `rules.yaml` | `observability` | PrometheusRule `platform` |
+
+Identity wave objects:
+
+| Manifest | Namespace | Creates |
+| --- | --- | --- |
+| `platform/identity/keycloak.yaml` | `flux-system` | HelmRelease `keycloak` targeting `identity` |
+| `platform/identity/realm-red-rover.yaml` | `identity` | ConfigMap `realm-red-rover` with realm `red-rover`, clients `document-hub`, `semantic-gateway`, `agent-harness`, `rbac`, and `grafana`, Grafana groups, and `"users": []` |
 
 ## Namespaces
 

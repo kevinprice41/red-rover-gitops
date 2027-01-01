@@ -13,7 +13,7 @@ Current-state documentation for this repository. Pages are taken from the manife
 | See Ingress, DNS, and current hosts | [Ingress](implementation/ingress.md) |
 | See collectors, Grafana, Loki, Tempo, and alerts | [Observability](implementation/observability.md) |
 | See ClickHouse users, migrations, backup, and export | [Data plane](implementation/data-plane.md) |
-| See Keycloak and LiteLLM | [Identity](implementation/identity.md) |
+| See Keycloak, realm import, RBAC, and LiteLLM | [Identity](implementation/identity.md) |
 | See knowledge processes | [Knowledge](implementation/knowledge.md) |
 | See harness processes | [Harness](implementation/harness.md) |
 | See every NetworkPolicy | [Network policy](implementation/network-policy.md) |

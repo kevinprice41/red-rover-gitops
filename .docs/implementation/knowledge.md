@@ -14,6 +14,8 @@ flowchart LR
   Know["ClickHouse knowledge"]
   GW["semantic-gateway"]
   Callers["foundations callers"]
+  KC["Keycloak JWKS"]
+  RBAC["rbac.foundations.svc:8080"]
 
   Docs --> Q --> Proj
   Proj --> Loom
@@ -21,6 +23,8 @@ flowchart LR
   Rt --> Know
   Callers --> GW
   GW --> Rt
+  GW -->|"JWKS"| KC
+  GW --> RBAC
 ```
 
 ## ServiceAccounts and RBAC
@@ -55,7 +59,7 @@ All three Deployments:
 
 ## Environment
 
-Every process sets `STORE_BACKEND=clickhouse` and `REQUIRE_AUTH=true`. Remaining values come from ConfigMap `knowledge-storage` in namespace `foundations`:
+Every process sets `STORE_BACKEND=clickhouse`. Projector and semantic runtime set `REQUIRE_AUTH=false`. Semantic gateway sets `REQUIRE_AUTH=true`. Remaining values come from ConfigMap `knowledge-storage` in namespace `foundations`:
 
 | Env | ConfigMap key | `acme-primary` value |
 | --- | --- | --- |
@@ -64,18 +68,22 @@ Every process sets `STORE_BACKEND=clickhouse` and `REQUIRE_AUTH=true`. Remaining
 | `PROJECTIONS_PREFIX` | `projectionsPrefix` | `documentation/projections/` |
 | `QUEUE_URL` | `queueUrl` | `https://sqs.us-east-1.amazonaws.com/REPLACE_ACCOUNT/red-rover-knowledge-acme-primary` |
 | `CLICKHOUSE_HOST` | `clickhouseHost` | `clickhouse-data.data.svc.cluster.local` |
-| `ISSUER_URL` | `issuerUrl` | `https://auth.REPLACE_WITH_ENVIRONMENT_DOMAIN/realms/red-rover` |
+| `ISSUER_URL` | `issuerUrl` | `https://auth.primary.acme.platform.example/realms/red-rover` |
+| `JWKS_URL` | `jwksUrl` | `http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs` |
+| `RBAC_URL` | `rbacUrl` | `http://rbac.foundations.svc:8080` |
 | `EMBEDDING_MODEL` | `embeddingModel` | `pin-at-release` |
 | `ENVIRONMENT_ID` | `environmentId` | `acme-primary` |
 | `CLIENT_ID` | `clientId` | `acme` |
 
 ConfigMap comment: when the environment still uses one design-assets bucket, set both bucket fields to that name.
 
-| Process | ClickHouse user | Extra env |
-| --- | --- | --- |
-| projector | `loom_writer` | none |
-| semantic-runtime | `knowledge_writer` | `SCRATCH_DIR=/var/lib/oxigraph`, `HYDRATION_MAX_TRIPLES=200000`, `RECONCILE_INTERVAL=1m`, `OBSERVE_CLUSTER=true` |
-| semantic-gateway | `knowledge_reader` | `RUNTIME_URL=http://semantic-runtime.foundations.svc:8080` |
+Projector and semantic runtime read `ISSUER_URL`. They do not set `JWKS_URL` or `RBAC_URL`. Semantic gateway reads `ISSUER_URL`, `JWKS_URL`, and `RBAC_URL`.
+
+| Process | ClickHouse user | `REQUIRE_AUTH` | Extra env |
+| --- | --- | --- | --- |
+| projector | `loom_writer` | `false` | none |
+| semantic-runtime | `knowledge_writer` | `false` | `SCRATCH_DIR=/var/lib/oxigraph`, `HYDRATION_MAX_TRIPLES=200000`, `RECONCILE_INTERVAL=1m`, `OBSERVE_CLUSTER=true` |
+| semantic-gateway | `knowledge_reader` | `true` | `RUNTIME_URL=http://semantic-runtime.foundations.svc:8080`, `JWKS_URL`, `RBAC_URL` |
 
 Passwords come from Secret `clickhouse-users` projected into namespace `foundations`.
 
@@ -91,7 +99,7 @@ PodMonitor `knowledge` scrapes `/metrics` on port `http` for pods labeled `app.k
 
 Namespace `foundations` default-denies Ingress and Egress.
 
-`allow-dns-identity-and-vpc` allows DNS, Pod Identity, TCP 443 to `10.64.0.0/16`, ClickHouse 8123 and 9000, and intra-namespace ports.
+`allow-dns-identity-and-vpc` allows DNS, Pod Identity, TCP 443 to `10.64.0.0/16`, ClickHouse 8123 and 9000, identity 8080, and intra-namespace ports.
 
 `allow-s3` allows TCP 443 to `0.0.0.0/0` on pods labeled `red-rover.io/aws-api: s3`.
 
@@ -101,7 +109,7 @@ Namespace `foundations` default-denies Ingress and Egress.
 
 `allow-scrape` admits TCP 8080 from `observability` to pods labeled `app.kubernetes.io/part-of: knowledge`.
 
-Projector has no dedicated Ingress policy. Client namespace `acme` cannot reach the gateway. The storefront example sets `knowledgeGateway: http://interface.foundations.svc:8080`. Harness control, worker, and eval set `GATEWAY_URL` to `http://semantic-gateway.foundations.svc:8080`.
+Projector has no dedicated Ingress policy. Client namespace `acme` reaches foundations through `document-hub` and `rbac`. The storefront example sets `knowledgeGateway: http://interface.foundations.svc:8080`. Harness control, worker, and eval set `GATEWAY_URL` to `http://semantic-gateway.foundations.svc:8080`. Gateway `RBAC_URL` is `http://rbac.foundations.svc:8080`.
 
 ## Versions
 
