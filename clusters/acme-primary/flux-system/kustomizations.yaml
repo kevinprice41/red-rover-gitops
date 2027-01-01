@@ -106,15 +106,15 @@ spec:
     - apiVersion: apps/v1
       kind: Deployment
       name: projector
-      namespace: knowledge
+      namespace: foundations
     - apiVersion: apps/v1
       kind: Deployment
       name: semantic-runtime
-      namespace: knowledge
+      namespace: foundations
     - apiVersion: apps/v1
       kind: Deployment
       name: semantic-gateway
-      namespace: knowledge
+      namespace: foundations
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

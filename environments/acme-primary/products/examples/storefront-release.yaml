@@ -5,7 +5,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: storefront
-  namespace: apps
+  namespace: acme
   labels:
     app.kubernetes.io/name: storefront
     app.kubernetes.io/part-of: storefront
@@ -16,7 +16,7 @@ apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: storefront
-  namespace: apps
+  namespace: acme
 spec:
   refreshInterval: 1h
   secretStoreRef:
@@ -40,7 +40,7 @@ spec:
   interval: 15m
   timeout: 10m
   releaseName: storefront
-  targetNamespace: apps
+  targetNamespace: acme
   serviceAccountName: platform-helm
   chart:
     spec:
@@ -56,6 +56,6 @@ spec:
     serviceAccountName: storefront
     existingSecret: storefront
     otlpEndpoint: http://collector-gateway.observability.svc:4317
-    knowledgeGateway: http://semantic-gateway.knowledge.svc:8080
+    knowledgeGateway: http://interface.foundations.svc:8080
   driftDetection:
     mode: enabled

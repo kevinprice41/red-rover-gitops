@@ -1,0 +1,14 @@
+# Client namespaces call this Service only. Until the Foundation Interface
+# design lands, it selects document-hub so the address exists.
+apiVersion: v1
+kind: Service
+metadata:
+  name: interface
+  namespace: foundations
+spec:
+  selector:
+    app.kubernetes.io/name: document-hub
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

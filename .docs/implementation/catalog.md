@@ -35,7 +35,7 @@ Every platform HelmRelease:
 | `clickhouse-operator` | `charts/clickhouse-operator` | `clickhouse-operator` | 10m | no | none | default |
 | `cloudnative-pg` | `charts/cloudnative-pg` | `cnpg-system` | 10m | no | none | default |
 | `keycloak` | `charts/keycloak` | `identity` | 15m | yes | wave `instances` | default |
-| `litellm` | `charts/litellm` | `inference` | 10m | yes | wave `environment-secrets` | default |
+| `litellm` | `charts/litellm` | `foundations` | 10m | yes | wave `environment-secrets` | default |
 | `cert-manager` | `charts/cert-manager` | `cert-manager` | 10m | no | none | wave unwired |
 | `aws-privateca-issuer` | `charts/aws-privateca-issuer` | `cert-manager` | 10m | yes | `cert-manager` | wave unwired |
 
@@ -50,7 +50,7 @@ Every platform HelmRelease:
 | `external-secrets` | ServiceAccount `external-secrets`, `installCRDs: true`, `replicaCount: 1`. Comment: Pod Identity, no IRSA annotation |
 | `metrics-server` | `replicas: 1`, `--kubelet-preferred-address-types=InternalIP` |
 | `keda` | operator and metrics server one replica each. Comment: JetStream scaler ships in this chart. ScaledObjects live with the product |
-| `velero` | ServiceAccount `velero`, snapshots on, node agent on with all-taint toleration, schedule `cluster-metadata` at `0 7 * * *`, TTL `720h`, namespaces `apps`, `data`, `identity`, `agents`, `inference`, `observability`, `knowledge`, `snapshotVolumes: true`, plugin image `velero/velero-plugin-for-aws:pin-at-release` |
+| `velero` | ServiceAccount `velero`, snapshots on, node agent on with all-taint toleration, schedule `cluster-metadata` at `0 7 * * *`, TTL `720h`, namespaces `foundations`, `data`, `identity`, `acme`, `acme-data`, `observability`, `snapshotVolumes: true`, plugin image `velero/velero-plugin-for-aws:pin-at-release` |
 | `node-exporter` | all-taint toleration, ServiceMonitor labeled `red-rover.io/metrics: "true"` |
 | `monitoring` | kube-prometheus-stack. Details in [observability.md](observability.md) |
 | `loki` | monolithic. Details in [observability.md](observability.md) |
@@ -74,8 +74,9 @@ Every platform HelmRelease:
 | `clickhouse/` | `data` | Job `clickhouse-migrate`, ConfigMap `clickhouse-migrations` |
 | `clickhouse-export.yaml` | `data` | ServiceAccount and CronJob `clickhouse-export` |
 | `clickhouse-backup.yaml` | `data` | CronJobs `clickhouse-backup` and `clickhouse-restore-rehearsal` |
-| `knowledge.yaml` | `knowledge` and `apps` | Three ServiceAccounts, three Deployments, three Services, PodMonitor, Role and RoleBinding `knowledge-runtime-observe` |
-| `harness.yaml` | `agents` | Six ServiceAccounts, six Deployments, six Services, PodMonitor |
+| `knowledge.yaml` | `foundations` and `acme` | Three ServiceAccounts, three Deployments, three Services, PodMonitor, Role and RoleBinding `knowledge-runtime-observe` |
+| `harness.yaml` | `foundations` | Six ServiceAccounts, six Deployments, six Services, PodMonitor |
+| `interface.yaml` | `foundations` | Service `interface` selecting `document-hub` |
 | `keycloak-db.yaml` | `identity` | CloudNativePG Cluster `keycloak-db` |
 | `dashboards.yaml` | `observability` | ConfigMaps `dashboard-offer-request` and `dashboard-audit` |
 | `rules.yaml` | `observability` | PrometheusRule `platform` |
@@ -85,13 +86,12 @@ Every platform HelmRelease:
 ```mermaid
 flowchart TB
   subgraph restricted [restricted]
-    apps[apps]
-    agents[agents]
-    inference[inference]
-    knowledge[knowledge]
+    foundations[foundations]
+    acme[acme]
   end
   subgraph baseline [baseline]
     data[data]
+    acmeData[acme-data]
     identity[identity]
     observability[observability]
     ops[keda velero external-dns external-secrets cnpg-system clickhouse-operator]
@@ -109,11 +109,11 @@ flowchart TB
 
 The storefront example includes:
 
-- ServiceAccount `storefront` in `apps` labeled `red-rover.io/client: acme` and `red-rover.io/environment: primary`
+- ServiceAccount `storefront` in `acme` labeled `red-rover.io/client: acme` and `red-rover.io/environment: primary`
 - ExternalSecret reading `/red-rover/acme/primary/apps/storefront`
 - HelmRelease pointing at `./environments/acme-primary/products/storefront/chart`, which is not in the tree
 - Image repository `123456789012.dkr.ecr.us-east-1.amazonaws.com/red-rover/acme/primary/app` and digest `sha256:replace-with-published-digest`
-- Values `otlpEndpoint: http://collector-gateway.observability.svc:4317` and `knowledgeGateway: http://semantic-gateway.knowledge.svc:8080`
-- Contract file with Service `storefront` labeled `red-rover.io/component: domain`, ServiceMonitor on `/metrics`, and ScaledObject `storefront-consumer` in namespace `agents` using NATS JetStream trigger, stream `storefront`, consumer `projection`, lag 10, activation lag 1, replicas 0 to 5
+- Values `otlpEndpoint: http://collector-gateway.observability.svc:4317` and `knowledgeGateway: http://interface.foundations.svc:8080`
+- Contract file with Service `storefront` labeled `red-rover.io/component: domain`, ServiceMonitor on `/metrics`, and ScaledObject `storefront-consumer` in namespace `acme` using NATS JetStream trigger, stream `storefront`, consumer `projection`, lag 10, activation lag 1, replicas 0 to 5
 
 A product chart is not vendored in the current tree. Flux would read it from `GitRepository/gitops` after a promotion writes that path.

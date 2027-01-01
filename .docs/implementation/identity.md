@@ -7,7 +7,7 @@ flowchart LR
   KC["Keycloak auth.primary.acme.platform.example"]
   PG["keycloak-db"]
   Graf["Grafana"]
-  LLM["LiteLLM inference:4000"]
+  LLM["LiteLLM foundations:4000"]
   BR["Bedrock"]
 
   User --> ALB --> KC
@@ -71,7 +71,7 @@ ExternalSecrets project:
 
 This repository does not contain a realm import file. Realm `red-rover` is named by issuer URLs in Grafana, knowledge, and harness ConfigMaps.
 
-NetworkPolicy `allow-identity-clients` admits TCP 8080 from CIDR `10.64.0.0/16` and from namespaces `apps`, `observability`, and `knowledge`.
+NetworkPolicy `allow-identity-clients` admits TCP 8080 from CIDR `10.64.0.0/16` and from namespaces `foundations` and `observability`.
 
 ## Grafana sign-in
 
@@ -81,7 +81,7 @@ Knowledge and harness ConfigMaps still set issuer URL `https://auth.REPLACE_WITH
 
 ## LiteLLM
 
-HelmRelease `litellm` is in the `bedrock` wave and depends on `environment-secrets`. Target namespace `inference`. Timeout 10m. Values come from ConfigMap `litellm-values`.
+HelmRelease `litellm` is in the `bedrock` wave and depends on `environment-secrets`. Target namespace `foundations`. Timeout 10m. Values come from ConfigMap `litellm-values`.
 
 Chart values:
 
@@ -107,8 +107,8 @@ The overlay does not currently set inference profile ARNs or a guardrail ARN.
 
 Secret `litellm` is projected from `/red-rover/acme/primary/inference/litellm` property `master-key`.
 
-The Bedrock stack in `red-rover-platform` creates Pod Identity role `RedRoverBedrockGateway-<client>-<environment>` for ServiceAccount `model-gateway` in namespace `inference` when Bedrock is installed.
+The Bedrock stack in `red-rover-platform` creates Pod Identity role `RedRoverBedrockGateway-<client>-<environment>` for ServiceAccount `model-gateway` in namespace `foundations` when Bedrock is installed.
 
-NetworkPolicy in `inference`: default deny, then allow TCP 4000 from `agents`, DNS, Pod Identity, TCP 443 to `10.64.0.0/16`, and OTLP 4317 to `observability`.
+NetworkPolicy in `foundations`: default deny, then allow TCP 4000 from other foundations pods and from `observability`. Foundations egress allows DNS, Pod Identity, TCP 443 to `10.64.0.0/16`, and OTLP 4317 to `observability`.
 
-Harness control and worker set `LITELLM_URL=http://litellm.inference.svc:4000`.
+Harness control and worker set `LITELLM_URL=http://litellm.foundations.svc:4000`.

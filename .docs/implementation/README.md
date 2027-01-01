@@ -33,7 +33,7 @@ This repository is the desired state for a tenant EKS cluster. Flux reconciles `
 | `environments/<id>/prerequisites/` | StorageClass, NetworkPolicies, runtime ConfigMaps, Helm values ConfigMaps |
 | `environments/<id>/secrets/` | ClusterSecretStore and ExternalSecrets |
 | `environments/<id>/products/` | Product attach point. Example overlay currently has `resources: []` |
-| `platform/prerequisites/` | Fourteen namespaces |
+| `platform/prerequisites/` | Eleven namespaces |
 | `platform/services/` | Fifteen HelmReleases for controllers, observability, NATS, and operators |
 | `platform/instances/` | Ingress classes, ClickHouse, migrate Job, export and backup CronJobs, knowledge, harness, Keycloak database, dashboards, rules |
 | `platform/identity/` | Keycloak HelmRelease |
@@ -82,7 +82,7 @@ Platform waves wait for earlier waves. `products` waits for `identity` and `serv
 
 ## Runtime shape on `acme-primary`
 
-Namespaces created by `platform/prerequisites/namespaces.yaml`: `apps`, `agents`, `inference`, `data`, `identity`, `observability`, `observability-node`, `external-dns`, `external-secrets`, `velero`, `keda`, `cnpg-system`, `clickhouse-operator`, `knowledge`.
+Namespaces created by `platform/prerequisites/namespaces.yaml`: `foundations`, `data`, `identity`, `observability`, `observability-node`, `external-dns`, `external-secrets`, `velero`, `keda`, `cnpg-system`, `clickhouse-operator`. The environment overlay creates `acme` and `acme-data`.
 
 HelmReleases live in `flux-system`. Chart path is `./charts/<name>`. Source is `GitRepository/gitops`. Drift detection is enabled. Interval is `15m`.
 
@@ -96,7 +96,7 @@ The example record is client `acme`, environment `primary`. Cluster name `red-ro
 
 ConfigMaps `harness` and `knowledge-storage` set `environmentId: acme-primary`. Monitoring overlay labels use `red-rover.io/environment: primary`.
 
-Harness manifests set `DOCUMENT_HUB_URL` to `http://document-hub.apps.svc:4177` and worker `MCP_BASE_URL` to `http://mcp.apps.svc:8080`. This repository has no `document-hub` or `mcp` Deployment.
+Harness manifests set `DOCUMENT_HUB_URL` to `http://document-hub.foundations.svc:4177` and worker `MCP_BASE_URL` to `http://mcp.acme.svc:8080`. This repository has no `document-hub` or `mcp` Deployment.
 
 ## Current limits
 

@@ -29,14 +29,6 @@ schedules:
     schedule: "0 7 * * *"
     template:
       ttl: 720h
-      includedNamespaces:
-        - apps
-        - data
-        - identity
-        - agents
-        - inference
-        - observability
-        - knowledge
       snapshotVolumes: true
 resources:
   requests:
